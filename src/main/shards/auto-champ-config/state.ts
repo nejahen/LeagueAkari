@@ -1,3 +1,7 @@
+import type {
+  ChampionLoadoutProfile,
+  ChampionLoadoutProfiles
+} from '@shared/shards/auto-champ-config'
 import { makeAutoObservable, observableRef } from 'mobx'
 
 export interface ChampionRunesConfig {
@@ -30,6 +34,8 @@ export class AutoChampConfigSettings {
 
   summonerSpells: SummonerSpellsPreset = {}
 
+  loadoutProfiles: ChampionLoadoutProfiles = {}
+
   setEnabled(enabled: boolean) {
     this.enabled = enabled
   }
@@ -52,10 +58,23 @@ export class AutoChampConfigSettings {
     this.summonerSpells = { ...this.summonerSpells, [championId]: newObj }
   }
 
+  updateLoadoutProfile(championId: number, profile: ChampionLoadoutProfile | null) {
+    const nextProfiles = { ...this.loadoutProfiles }
+
+    if (profile) {
+      nextProfiles[championId] = profile
+    } else {
+      delete nextProfiles[championId]
+    }
+
+    this.loadoutProfiles = nextProfiles
+  }
+
   constructor() {
     makeAutoObservable(this, {
       runesV2: observableRef,
-      summonerSpells: observableRef
+      summonerSpells: observableRef,
+      loadoutProfiles: observableRef
     })
   }
 }

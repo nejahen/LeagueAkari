@@ -94,6 +94,7 @@
 
         <!-- 堆叠的艺术 -->
         <OpggChampionBalance />
+        <CustomLoadoutPresets />
         <OpggChampionCounters />
         <OpggChampionKiwiAugments />
         <OpggChampionSpells />
@@ -143,6 +144,7 @@ import OpggChampionSkills from './widgets/OpggChampionSkills.vue'
 import OpggChampionSpells from './widgets/OpggChampionSpells.vue'
 import OpggChampionStarterItems from './widgets/OpggChampionStarterItems.vue'
 import OpggChampionSynergies from './widgets/OpggChampionSynergies.vue'
+import CustomLoadoutPresets from './custom-loadouts/CustomLoadoutPresets.vue'
 
 const { champion, position, kiwiAugments, cancel, isLoading } = useOpgg()
 

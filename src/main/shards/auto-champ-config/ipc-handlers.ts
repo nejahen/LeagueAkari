@@ -1,3 +1,5 @@
+import type { ChampionLoadoutProfile } from '@shared/shards/auto-champ-config'
+
 import type { AutoChampionConfigMainContext } from './context'
 import type { AutoChampionConfigMain } from './index'
 import type { ChampionRunesConfig, SummonerSpellsConfig } from './state'
@@ -24,6 +26,14 @@ export class AutoChampConfigIpcHandlers {
       'updateSummonerSpells',
       async (_, championId: number, key: string, spells: SummonerSpellsConfig | null) => {
         await this.autoChampionConfig.updateSummonerSpells(championId, key, spells)
+      }
+    )
+
+    ipc.onCall(
+      namespace,
+      'updateLoadoutProfile',
+      async (_, championId: number, profile: ChampionLoadoutProfile | null) => {
+        await this.autoChampionConfig.updateLoadoutProfile(championId, profile)
       }
     )
   }

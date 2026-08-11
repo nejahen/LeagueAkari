@@ -475,6 +475,8 @@
 <script lang="ts" setup>
 import LcuImage from '@renderer-shared/components/LcuImage.vue'
 import PositionIcon from '@renderer-shared/components/icons/position-icons/PositionIcon.vue'
+import RuneV2Edit from '@renderer-shared/components/rune-editor/RuneV2Edit.vue'
+import { useValidatedRunes } from '@renderer-shared/components/rune-editor/utils'
 import { useCompositionAwareInput } from '@renderer-shared/composables/useCompositionAwareInput'
 import { useInstance } from '@renderer-shared/shards'
 import { AutoChampConfigRenderer } from '@renderer-shared/shards/auto-champ-config'
@@ -506,9 +508,7 @@ import { computed, ref, toRaw, watch } from 'vue'
 import { useChampionNameMatch } from '@main-window/composables/useChampionNameMatch'
 import { useMapAssets } from '@main-window/composables/useMapAssets'
 
-import RuneV2Edit from './RuneV2Edit.vue'
 import SummonerSpellEdit from './SummonerSpellEdit.vue'
-import { useValidatedRunes } from './utils'
 
 const { t } = useTranslation()
 

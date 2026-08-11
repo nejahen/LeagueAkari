@@ -1,4 +1,8 @@
-import { ChampionRunesConfig, SummonerSpellsConfig } from '@shared/shards/auto-champ-config'
+import type {
+  ChampionLoadoutProfiles,
+  ChampionRunesConfig,
+  SummonerSpellsConfig
+} from '@shared/shards/auto-champ-config'
 import { defineStore } from 'pinia'
 import { shallowReactive } from 'vue'
 
@@ -20,7 +24,9 @@ export const useAutoChampConfigStore = defineStore('shard:auto-champ-config-rend
      */
     runesV2: {} as ChampionRunesV2Preset,
 
-    summonerSpells: {} as SummonerSpellsPreset
+    summonerSpells: {} as SummonerSpellsPreset,
+
+    loadoutProfiles: {} as ChampionLoadoutProfiles
   })
 
   return {

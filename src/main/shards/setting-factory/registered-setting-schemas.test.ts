@@ -8,6 +8,7 @@ import { createDefaultOngoingGamePanelPlayerCardTagSettings } from '@shared/shar
 import { describe, expect, it } from 'vitest'
 
 import {
+  championLoadoutProfilesSchema,
   championRunesV2PresetSchema,
   summonerSpellsPresetSchema
 } from '../auto-champ-config/setting-schemas'
@@ -27,6 +28,7 @@ describe('registered complex setting schemas', () => {
   it.each([
     ['auto champion runes', championRunesV2PresetSchema, {}],
     ['auto champion spells', summonerSpellsPresetSchema, {}],
+    ['auto champion loadout profiles', championLoadoutProfilesSchema, {}],
     ['auto select pick config', autoSelectPickConfigSchema, {}],
     ['auto select ban config', autoSelectBanConfigSchema, {}],
     [

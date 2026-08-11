@@ -14,7 +14,7 @@
             size="tiny"
             type="primary"
             secondary
-            @click="writeItemSets(champion, { position, mode, region, tier })"
+            @click="handleApply"
             :disabled="!lcs.isConnected"
           >
             {{ t('opgg.champion.apply') }}
@@ -27,19 +27,48 @@
 
 <script setup lang="ts">
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
+import { resolveDefaultChampionItems } from '@shared/shards/auto-champ-config'
 import { useTranslation } from 'i18next-vue'
 import { NButton } from 'naive-ui'
 import { computed } from 'vue'
 
 import { useOpgg } from '../context'
+import { useChampionLoadoutProfile } from '../custom-loadouts/use-champion-loadout-profile'
 import { hasItemsSets, useLoadout } from '../utils/loadout'
 
-const { champion, mode, tier, region, position } = useOpgg()
-const { writeItemSets } = useLoadout()
+const { champion, championId, mode, tier, region, position } = useOpgg()
+const { profile } = useChampionLoadoutProfile(championId)
+const { writeItemSets, writeConfiguredItemSet } = useLoadout()
 const { t } = useTranslation()
 const lcs = useLeagueClientStore()
 
 const canAddItemSet = computed(() => {
   return champion.value && hasItemsSets(champion.value)
 })
+
+const handleApply = () => {
+  if (!champion.value) {
+    return
+  }
+
+  const configuredItems =
+    profile.value.defaultItemsSource?.type === 'recommended'
+      ? resolveDefaultChampionItems(profile.value)
+      : null
+
+  if (configuredItems) {
+    return writeConfiguredItemSet(configuredItems, {
+      championId: champion.value.data.summary.id,
+      id: 'recommended',
+      name: t('opgg.champion.customLoadouts.recommendedDefaultName')
+    })
+  }
+
+  return writeItemSets(champion.value, {
+    position: position.value,
+    mode: mode.value,
+    region: region.value,
+    tier: tier.value
+  })
+}
 </script>

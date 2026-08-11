@@ -5,6 +5,13 @@ import { useInstance } from '@renderer-shared/shards'
 import { useAutoChampConfigStore } from '@renderer-shared/shards/auto-champ-config/store'
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
 import {
+  type ChampionLoadoutDefaultSource,
+  type ChampionLoadoutProfile,
+  resolveDefaultChampionItems,
+  resolveDefaultChampionRunes,
+  shouldUseAutomaticChampionLoadout
+} from '@shared/shards/auto-champ-config'
+import {
   ModeType,
   OpggAramMayhemChampionAugmentsResponse,
   OpggChampionBuildResponse,
@@ -83,6 +90,21 @@ type AutoChampConfigCheckResult = {
 
 type AutoChampConfigCheckFn = (options: AutoChampConfigCheckOptions) => AutoChampConfigCheckResult
 
+function resolveDefaultLoadoutMeta(
+  profile: ChampionLoadoutProfile,
+  source: ChampionLoadoutDefaultSource,
+  recommendedName: string
+) {
+  if (source?.type === 'custom') {
+    const preset = profile.presets.find((item) => item.id === source.presetId)
+    if (preset) {
+      return { id: preset.id, name: preset.name }
+    }
+  }
+
+  return { id: 'recommended', name: recommendedName }
+}
+
 function useHasAutoChampConfig(): AutoChampConfigCheckFn {
   const acs = useAutoChampConfigStore()
 
@@ -131,11 +153,13 @@ export function provideOpgg() {
 
   const lcs = useLeagueClientStore()
   const ogs = useOpggStore()
+  const autoChampConfigStore = useAutoChampConfigStore()
   const resolveAutoChampConfig = useHasAutoChampConfig()
 
   const message = useMessage()
 
-  const { setSummonerSpells, setRunes, writeItemSets } = useLoadout()
+  const { setSummonerSpells, setRunes, setConfiguredRunes, writeItemSets, writeConfiguredItemSet } =
+    useLoadout()
 
   const { t } = useTranslation()
 
@@ -515,6 +539,10 @@ export function provideOpgg() {
         // 处理自动化
         const summonerSpells = champion.value?.data.summoner_spells
         const runes = champion.value?.data.runes
+        const loadoutProfile = autoChampConfigStore.settings.loadoutProfiles[active.championId]
+        const defaultRunes = resolveDefaultChampionRunes(loadoutProfile)
+        const defaultItems = resolveDefaultChampionItems(loadoutProfile)
+        const recommendedName = t('opgg.champion.customLoadouts.recommendedDefaultName')
 
         if (
           !isFakeKiwi &&
@@ -526,23 +554,46 @@ export function provideOpgg() {
           setSummonerSpells(summonerSpells[0].ids, flashPosition.value)
         }
 
-        if (
-          !isFakeKiwi &&
-          !active.hasAutoRunesConfig &&
-          runes &&
-          runes[0] &&
-          ogs.frontendSettings.autoApplyRunes
-        ) {
-          setRunes(runes[0], { championId: active.championId, position: position0 })
+        if (!isFakeKiwi && !active.hasAutoRunesConfig && ogs.frontendSettings.autoApplyRunes) {
+          if (defaultRunes && loadoutProfile) {
+            const meta = resolveDefaultLoadoutMeta(
+              loadoutProfile,
+              loadoutProfile.defaultRunesSource,
+              recommendedName
+            )
+            setConfiguredRunes(defaultRunes, {
+              championId: active.championId,
+              name: meta.name
+            })
+          } else if (shouldUseAutomaticChampionLoadout(loadoutProfile, 'runes') && runes?.[0]) {
+            setRunes(runes[0], { championId: active.championId, position: position0 })
+          }
         }
 
-        if (champion.value && hasItemsSets(champion.value) && ogs.frontendSettings.autoApplyItems) {
-          writeItemSets(champion.value, {
-            position: position0,
-            mode: mode0,
-            region: region.value,
-            tier: tier.value
-          })
+        if (ogs.frontendSettings.autoApplyItems) {
+          if (defaultItems && loadoutProfile) {
+            const meta = resolveDefaultLoadoutMeta(
+              loadoutProfile,
+              loadoutProfile.defaultItemsSource,
+              recommendedName
+            )
+            writeConfiguredItemSet(defaultItems, {
+              championId: active.championId,
+              id: meta.id,
+              name: meta.name
+            })
+          } else if (
+            shouldUseAutomaticChampionLoadout(loadoutProfile, 'items') &&
+            champion.value &&
+            hasItemsSets(champion.value)
+          ) {
+            writeItemSets(champion.value, {
+              position: position0,
+              mode: mode0,
+              region: region.value,
+              tier: tier.value
+            })
+          }
         }
       }
     },

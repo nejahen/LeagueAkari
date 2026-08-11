@@ -135,6 +135,38 @@ opgg:
     tierText: T{{tier}}
     applyRunes: Import Current Item Build
     applyRunesText: Build Applied
+    customLoadouts:
+      title: Custom Runes and Item Builds
+      addPreset: Add Preset
+      editPreset: Edit Preset
+      presetName: Preset Name
+      presetNamePlaceholder: Enter a preset name
+      presetNameRequired: Enter a preset name
+      presetNameDuplicate: Preset names must be unique
+      defaultPresetName: Custom Preset {{index}}
+      selectPreset: Select a custom preset
+      runes: Runes
+      incompleteRunesFeedback: Complete the rune selection
+      coreItems: Core Items
+      coreItemsFeedback: Select at least one core item
+      selectCoreItems: Select core items in purchase order
+      situationalItems: Situational Items
+      selectSituationalItems: Select situational items
+      defaultRunes: Use as Default Runes
+      defaultItems: Use as Default Items
+      defaultShort: Default
+      recommendedDefaultName: Recommended Default
+      apply: Apply Preset
+      edit: Edit
+      delete: Delete
+      deleteConfirm: Delete this preset?
+      cancel: Cancel
+      save: Save
+      saved: Preset saved
+      deleted: Preset deleted
+      empty: This champion has no custom presets
+      createFirst: Create First Preset
+      none: None
     augmentAll: All
     augmentGold: Gold
     augmentSilver: Silver

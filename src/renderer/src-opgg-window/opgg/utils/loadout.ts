@@ -4,11 +4,32 @@ import { LeagueClientRenderer } from '@renderer-shared/shards/league-client'
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
 import { LoggerRenderer } from '@renderer-shared/shards/logger'
 import { SUMMONER_SPELL_FLASH_ID } from '@shared/constants/summoner-spells'
-import { OpggChampionBuildResponse } from '@shared/types/opgg'
+import {
+  type ChampionItemBuildConfig,
+  type ChampionRunesConfig,
+  normalizeChampionItemBuild
+} from '@shared/shards/auto-champ-config'
+import type { OpggChampionBuildResponse } from '@shared/types/opgg'
 import { useTranslation } from 'i18next-vue'
 import { useMessage } from 'naive-ui'
 
 import { restoreRecipe } from './recipe-restore'
+
+interface ItemSetPayload {
+  uid: string
+  title: string
+  sortrank: number
+  type: string
+  map: string
+  mode: string
+  blocks: Array<{
+    type: string
+    items: Array<{ id: string; count: number }>
+  }>
+  associatedChampions: number[]
+  associatedMaps: number[]
+  preferredItemSlots: Array<{ itemId: string; preferredItemSlot: number }>
+}
 
 export function useLoadout() {
   const lc = useInstance(LeagueClientRenderer)
@@ -87,43 +108,25 @@ export function useLoadout() {
     )}`
   }
 
-  const setRunes = async (
-    runes: {
-      primary_page_id: number
-      secondary_page_id: number
-      primary_rune_ids: number[]
-      secondary_rune_ids: number[]
-      stat_mod_ids: number[]
-    },
-    meta: {
-      championId: number
-      position: string
-    }
-  ) => {
-    const { championId, position } = meta
-
+  const setRunesPage = async (runes: ChampionRunesConfig, meta: { pageName: string }) => {
     try {
       const inventory = (await lc.api.perks.getPerkInventory()).data
       let newRunePageAdded = false
 
       if (inventory.canAddCustomPage) {
         const { data: added } = await lc.api.perks.postPerkPage({
-          name: getRunePageName(championId, position),
+          name: meta.pageName,
           isEditable: true,
-          primaryStyleId: runes.primary_page_id.toString()
+          primaryStyleId: runes.primaryStyleId.toString()
         })
         await lc.api.perks.putPage({
           id: added.id,
           isRecommendationOverride: false,
           isTemporary: false,
-          name: getRunePageName(championId, position),
-          primaryStyleId: runes.primary_page_id,
-          selectedPerkIds: [
-            ...runes.primary_rune_ids,
-            ...runes.secondary_rune_ids,
-            ...runes.stat_mod_ids
-          ],
-          subStyleId: runes.secondary_page_id
+          name: meta.pageName,
+          primaryStyleId: runes.primaryStyleId,
+          selectedPerkIds: runes.selectedPerkIds,
+          subStyleId: runes.subStyleId
         })
         await lc.api.perks.putCurrentPage(added.id)
         newRunePageAdded = true
@@ -139,14 +142,10 @@ export function useLoadout() {
           id: page1.id,
           isRecommendationOverride: false,
           isTemporary: false,
-          name: getRunePageName(championId, position),
-          primaryStyleId: runes.primary_page_id,
-          selectedPerkIds: [
-            ...runes.primary_rune_ids,
-            ...runes.secondary_rune_ids,
-            ...runes.stat_mod_ids
-          ],
-          subStyleId: runes.secondary_page_id
+          name: meta.pageName,
+          primaryStyleId: runes.primaryStyleId,
+          selectedPerkIds: runes.selectedPerkIds,
+          subStyleId: runes.subStyleId
         })
 
         await lc.api.perks.putCurrentPage(page1.id)
@@ -159,7 +158,7 @@ export function useLoadout() {
           .chatSend(
             lcs.chat.conversations.championSelect.id,
             t('opgg.view.runesSet', {
-              name: getRunePageName(championId, position),
+              name: meta.pageName,
               action: newRunePageAdded ? t('opgg.view.create') : t('opgg.view.replace')
             }),
             'celebration'
@@ -172,6 +171,44 @@ export function useLoadout() {
       log.warn(componentName, 'set runes failed', error)
       message.warning(t('opgg.view.setRunesFailedMessage', { reason: (error as any).message }))
     }
+  }
+
+  const setRunes = async (
+    runes: {
+      primary_page_id: number
+      secondary_page_id: number
+      primary_rune_ids: number[]
+      secondary_rune_ids: number[]
+      stat_mod_ids: number[]
+    },
+    meta: {
+      championId: number
+      position: string
+    }
+  ) => {
+    return setRunesPage(
+      {
+        primaryStyleId: runes.primary_page_id,
+        subStyleId: runes.secondary_page_id,
+        selectedPerkIds: [
+          ...runes.primary_rune_ids,
+          ...runes.secondary_rune_ids,
+          ...runes.stat_mod_ids
+        ]
+      },
+      {
+        pageName: getRunePageName(meta.championId, meta.position)
+      }
+    )
+  }
+
+  const setConfiguredRunes = async (
+    runes: ChampionRunesConfig,
+    meta: { championId: number; name: string }
+  ) => {
+    const championName = lcs.gameData.championName(meta.championId)
+    const pageName = `[Akari] ${championName} - ${meta.name}`
+    return setRunesPage(runes, { pageName })
   }
 
   const toItemSetsUid = (traits: {
@@ -218,6 +255,23 @@ export function useLoadout() {
     }
 
     return name
+  }
+
+  const writeItemSetToDisk = async (itemSet: ItemSetPayload, chatName: string) => {
+    await lc.writeItemSetsToDisk([itemSet])
+    message.success(t('opgg.champion.writtenToDisk'))
+
+    if (lcs.chat.conversations.championSelect) {
+      lc.api.chat
+        .chatSend(
+          lcs.chat.conversations.championSelect.id,
+          t('opgg.champion.writeToDisk', { name: chatName }),
+          'celebration'
+        )
+        .catch((error) => {
+          log.warn(componentName, 'Failed to send item sets message', error)
+        })
+    }
   }
 
   const writeItemSets = async (
@@ -297,7 +351,7 @@ export function useLoadout() {
         })
       }
 
-      await lc.writeItemSetsToDisk([
+      await writeItemSetToDisk(
         {
           uid: newUid,
           title: getItemSetsTitle({
@@ -319,27 +373,12 @@ export function useLoadout() {
           associatedChampions: [],
           associatedMaps: [],
           preferredItemSlots: []
-        }
-      ])
-
-      message.success(t('opgg.champion.writtenToDisk'))
-
-      if (lcs.chat.conversations.championSelect) {
-        lc.api.chat
-          .chatSend(
-            lcs.chat.conversations.championSelect.id,
-            t('opgg.champion.writeToDisk', {
-              name: getItemSetsChatName({
-                championId,
-                position: meta.position
-              })
-            }),
-            'celebration'
-          )
-          .catch((error) => {
-            log.warn(componentName, 'Failed to send item sets message', error)
-          })
-      }
+        },
+        getItemSetsChatName({
+          championId,
+          position: meta.position
+        })
+      )
     } catch (error) {
       log.warn(componentName, 'write item sets failed', error)
 
@@ -351,10 +390,73 @@ export function useLoadout() {
     }
   }
 
+  const writeConfiguredItemSet = async (
+    items: ChampionItemBuildConfig,
+    meta: { championId: number; id: string; name: string }
+  ) => {
+    try {
+      const normalizedItems = normalizeChampionItemBuild(items)
+      const blocks: ItemSetPayload['blocks'] = []
+
+      if (normalizedItems.coreItems.length) {
+        blocks.push({
+          type: t('opgg.champion.customLoadouts.coreItems'),
+          items: normalizedItems.coreItems.map((itemId) => ({
+            id: restoreRecipe(itemId).toString(),
+            count: 1
+          }))
+        })
+      }
+
+      if (normalizedItems.situationalItems.length) {
+        blocks.push({
+          type: t('opgg.champion.customLoadouts.situationalItems'),
+          items: normalizedItems.situationalItems.map((itemId) => ({
+            id: restoreRecipe(itemId).toString(),
+            count: 1
+          }))
+        })
+      }
+
+      if (!blocks.length) {
+        return
+      }
+
+      const championName = lcs.gameData.championName(meta.championId)
+      const title = `[Akari] ${championName} - ${meta.name}`
+      const safeId = meta.id.replace(/[^a-zA-Z0-9_-]/g, '_')
+
+      await writeItemSetToDisk(
+        {
+          uid: `akari1-custom-${meta.championId}-${safeId}`,
+          title,
+          sortrank: 0,
+          type: 'global',
+          map: 'any',
+          mode: 'any',
+          blocks,
+          associatedChampions: [meta.championId],
+          associatedMaps: [],
+          preferredItemSlots: []
+        },
+        title
+      )
+    } catch (error) {
+      log.warn(componentName, 'write configured item set failed', error)
+      message.warning(
+        t('opgg.champion.writeFileFailedMessage', {
+          error: (error as any).message
+        })
+      )
+    }
+  }
+
   return {
     setSummonerSpells,
     setRunes,
-    writeItemSets
+    setConfiguredRunes,
+    writeItemSets,
+    writeConfiguredItemSet
   }
 }
 

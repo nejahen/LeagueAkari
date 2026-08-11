@@ -1,5 +1,9 @@
 import { Dep, IAkariShardInitDispose, Shard } from '@shared/akari-shard'
-import { ChampionRunesConfig, SummonerSpellsConfig } from '@shared/shards/auto-champ-config'
+import type {
+  ChampionLoadoutProfile,
+  ChampionRunesConfig,
+  SummonerSpellsConfig
+} from '@shared/shards/auto-champ-config'
 
 import { AkariIpcRenderer } from '../ipc'
 import { PiniaMobxUtilsRenderer } from '../pinia-mobx-utils'
@@ -80,6 +84,15 @@ export class AutoChampConfigRenderer implements IAkariShardInitDispose {
       championId,
       `${mode}-${position}`,
       spells
+    )
+  }
+
+  updateLoadoutProfile(championId: number, profile: ChampionLoadoutProfile | null) {
+    return this._context.ipc.call(
+      AUTO_CHAMP_CONFIG_MAIN_NAMESPACE,
+      'updateLoadoutProfile',
+      championId,
+      profile
     )
   }
 

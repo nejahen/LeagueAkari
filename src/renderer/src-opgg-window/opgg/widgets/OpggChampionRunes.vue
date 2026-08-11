@@ -57,6 +57,14 @@
           {{ ((r.win / (r.play || 1)) * 100).toFixed(2) }}%
         </div>
         <div class="buttons flex min-w-19 justify-center">
+          <NCheckbox
+            class="mr-2"
+            size="small"
+            :checked="isRecommendedRunes(toRunesConfig(r))"
+            @update:checked="(checked) => handleDefaultRunes(r, checked)"
+          >
+            {{ t('opgg.champion.customLoadouts.defaultShort') }}
+          </NCheckbox>
           <NButton
             @click="setRunes(r, { championId: champion.data.summary.id, position: position })"
             size="tiny"
@@ -76,19 +84,40 @@
 import PerkDisplay from '@renderer-shared/components/widgets/PerkDisplay.vue'
 import PerkstyleDisplay from '@renderer-shared/components/widgets/PerkstyleDisplay.vue'
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
+import type { ChampionRunesConfig } from '@shared/shards/auto-champ-config'
+import type { OpggChampionBuildResponse } from '@shared/types/opgg'
 import { useTranslation } from 'i18next-vue'
-import { NButton, NCheckbox } from 'naive-ui'
+import { NButton, NCheckbox, useMessage } from 'naive-ui'
 import { ref, watchEffect } from 'vue'
 
 import { useOpgg } from '../context'
+import { useChampionLoadoutProfile } from '../custom-loadouts/use-champion-loadout-profile'
 import { useLoadout } from '../utils/loadout'
 
-const { champion, position } = useOpgg()
+type OpggRunes = NonNullable<OpggChampionBuildResponse['data']['runes']>[number]
+
+const { champion, championId, position } = useOpgg()
 const { setRunes } = useLoadout()
+const { setRecommendedRunes, isRecommendedRunes } = useChampionLoadoutProfile(championId)
 const { t } = useTranslation()
+const message = useMessage()
 const lcs = useLeagueClientStore()
 
 const isRunesExpanded = ref(false)
+
+const toRunesConfig = (runes: OpggRunes): ChampionRunesConfig => ({
+  primaryStyleId: runes.primary_page_id,
+  subStyleId: runes.secondary_page_id,
+  selectedPerkIds: [...runes.primary_rune_ids, ...runes.secondary_rune_ids, ...runes.stat_mod_ids]
+})
+
+const handleDefaultRunes = async (runes: OpggRunes, checked: boolean) => {
+  try {
+    await setRecommendedRunes(checked ? toRunesConfig(runes) : null)
+  } catch (error) {
+    message.error((error as Error).message)
+  }
+}
 
 watchEffect(() => {
   if (!champion.value) {

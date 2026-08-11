@@ -135,6 +135,38 @@ opgg:
     tierText: T{{tier}} 级别
     applyRunes: 导入当前装备方案
     applyRunesText: 方案应用
+    customLoadouts:
+      title: 自定义符文与装备方案
+      addPreset: 添加方案
+      editPreset: 编辑方案
+      presetName: 方案名称
+      presetNamePlaceholder: 输入方案名称
+      presetNameRequired: 请输入方案名称
+      presetNameDuplicate: 方案名称不能重复
+      defaultPresetName: 自定义方案 {{index}}
+      selectPreset: 选择自定义方案
+      runes: 符文
+      incompleteRunesFeedback: 请完整选择符文
+      coreItems: 核心装备
+      coreItemsFeedback: 至少选择一件核心装备
+      selectCoreItems: 选择核心装备，选择顺序将被保留
+      situationalItems: 备选装备
+      selectSituationalItems: 选择备选装备
+      defaultRunes: 设为默认符文
+      defaultItems: 设为默认装备
+      defaultShort: 默认
+      recommendedDefaultName: 推荐默认方案
+      apply: 应用方案
+      edit: 编辑
+      delete: 删除
+      deleteConfirm: 确定删除此方案吗？
+      cancel: 取消
+      save: 保存
+      saved: 方案已保存
+      deleted: 方案已删除
+      empty: 此英雄还没有自定义方案
+      createFirst: 创建第一个方案
+      none: 无
     augmentAll: 全部
     augmentGold: 黄金阶
     augmentSilver: 白银阶

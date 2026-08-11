@@ -1,4 +1,5 @@
 import { IAkariShardInitDispose, Shard } from '@shared/akari-shard'
+import type { ChampionLoadoutProfile } from '@shared/shards/auto-champ-config'
 import { z } from 'zod'
 
 import { AkariIpcMain } from '../ipc'
@@ -14,7 +15,11 @@ import {
   GAME_MODE_TYPE_MAP
 } from './context'
 import { AutoChampConfigIpcHandlers } from './ipc-handlers'
-import { championRunesV2PresetSchema, summonerSpellsPresetSchema } from './setting-schemas'
+import {
+  championLoadoutProfilesSchema,
+  championRunesV2PresetSchema,
+  summonerSpellsPresetSchema
+} from './setting-schemas'
 import { AutoChampConfigSettings, ChampionRunesConfig, SummonerSpellsConfig } from './state'
 
 @Shard(AutoChampionConfigMain.id)
@@ -47,6 +52,10 @@ export class AutoChampionConfigMain implements IAkariShardInitDispose {
         summonerSpells: {
           default: this.settings.summonerSpells,
           schema: summonerSpellsPresetSchema
+        },
+        loadoutProfiles: {
+          default: this.settings.loadoutProfiles,
+          schema: championLoadoutProfilesSchema
         }
       },
       this.settings
@@ -75,13 +84,19 @@ export class AutoChampionConfigMain implements IAkariShardInitDispose {
     await this._settingService.set('summonerSpells', this.settings.summonerSpells)
   }
 
+  async updateLoadoutProfile(championId: number, profile: ChampionLoadoutProfile | null) {
+    this.settings.updateLoadoutProfile(championId, profile)
+    await this._settingService.set('loadoutProfiles', this.settings.loadoutProfiles)
+  }
+
   private async _setupState() {
     await this._settingService.applyToState()
 
     this._mobxUtils.propSync(AutoChampionConfigMain.id, 'settings', this.settings, [
       'enabled',
       'runesV2',
-      'summonerSpells'
+      'summonerSpells',
+      'loadoutProfiles'
     ])
   }
 

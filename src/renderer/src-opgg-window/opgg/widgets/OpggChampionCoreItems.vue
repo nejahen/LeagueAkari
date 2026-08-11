@@ -51,6 +51,14 @@
             {{ ((s.win / (s.play || 1)) * 100).toFixed(2) }}%
           </div>
         </div>
+        <NCheckbox
+          class="ml-2"
+          size="small"
+          :checked="isRecommendedCoreItems(s.ids)"
+          @update:checked="(checked) => handleDefaultCoreItems(s.ids, checked)"
+        >
+          {{ t('opgg.champion.customLoadouts.defaultShort') }}
+        </NCheckbox>
       </div>
     </div>
   </div>
@@ -60,15 +68,26 @@
 import ItemDisplay from '@renderer-shared/components/widgets/ItemDisplay.vue'
 import { ArrowForwardIosOutlined as ArrowForwardIosOutlinedIcon } from '@vicons/material'
 import { useTranslation } from 'i18next-vue'
-import { NCheckbox, NIcon } from 'naive-ui'
+import { NCheckbox, NIcon, useMessage } from 'naive-ui'
 import { ref, watchEffect } from 'vue'
 
 import { useOpgg } from '../context'
+import { useChampionLoadoutProfile } from '../custom-loadouts/use-champion-loadout-profile'
 
-const { champion } = useOpgg()
+const { champion, championId } = useOpgg()
+const { setRecommendedCoreItems, isRecommendedCoreItems } = useChampionLoadoutProfile(championId)
 const { t } = useTranslation()
+const message = useMessage()
 
 const isCoreItemsExpanded = ref(false)
+
+const handleDefaultCoreItems = async (items: number[], checked: boolean) => {
+  try {
+    await setRecommendedCoreItems(checked ? items : null)
+  } catch (error) {
+    message.error((error as Error).message)
+  }
+}
 
 watchEffect(() => {
   if (!champion.value) {
