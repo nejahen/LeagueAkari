@@ -26,10 +26,9 @@ import { resolveSelfUpdateReleaseInfo } from './release-info'
 import { SelfUpdateSettings, SelfUpdateState } from './state'
 import { SelfUpdateUninstaller } from './uninstaller'
 import { SelfUpdateController } from './update-controller'
-import { SelfUpdateExecutor } from './update-executor'
 
 /**
- * 负责更新包下载及外部更新器调度
+ * 负责原版版本检查和提醒，不下载或安装更新
  */
 @Shard(SelfUpdateMain.id)
 export class SelfUpdateMain implements IAkariShardInitDispose {
@@ -47,7 +46,6 @@ export class SelfUpdateMain implements IAkariShardInitDispose {
   private readonly _logger: AkariLogger
   private readonly _settingService: SetterSettingService
   private readonly _context: SelfUpdateMainContext
-  private readonly _executor: SelfUpdateExecutor
   private readonly _uninstaller: SelfUpdateUninstaller
   private readonly _controller: SelfUpdateController
   private readonly _ipcHandlers: SelfUpdateIpcHandlers
@@ -101,12 +99,10 @@ export class SelfUpdateMain implements IAkariShardInitDispose {
       httpClient: this._httpClient
     }
 
-    this._executor = new SelfUpdateExecutor(this._context)
     this._uninstaller = new SelfUpdateUninstaller(this._context)
-    this._controller = new SelfUpdateController(this._context, this._executor)
+    this._controller = new SelfUpdateController(this._context)
     this._ipcHandlers = new SelfUpdateIpcHandlers(
       this._context,
-      this._executor,
       this._uninstaller,
       this._controller
     )
@@ -115,6 +111,10 @@ export class SelfUpdateMain implements IAkariShardInitDispose {
 
   private async _setupState() {
     await this._settingService.applyToState()
+
+    if (this.settings.autoDownloadUpdates) {
+      await this._settingService.set('autoDownloadUpdates', false)
+    }
 
     this._mobxUtils.propSync(SelfUpdateMain.id, 'state', this.state, [
       'isUpdateSupportedOnCurrentPlatform',
@@ -144,14 +144,12 @@ export class SelfUpdateMain implements IAkariShardInitDispose {
     }
 
     await this._lastUpdateChecker.check()
+    this._logger.info('Upstream update reminder mode is enabled; download and install are disabled')
     this._controller.registerHttpProxy()
-    this._controller.watchUpdateProcess()
     this._controller.watchLatestRelease()
   }
 
   async onDispose() {
     this._controller.dispose()
-    await this._executor.runUpdateOnQuit()
-    this._executor.cancelIfNotWaitingForRestart()
   }
 }

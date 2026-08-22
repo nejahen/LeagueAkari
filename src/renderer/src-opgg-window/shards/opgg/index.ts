@@ -1,7 +1,7 @@
 import { LeagueClientRenderer } from '@renderer-shared/shards/league-client'
 import { LoggerRenderer } from '@renderer-shared/shards/logger'
 import { SettingUtilsRenderer } from '@renderer-shared/shards/setting-utils'
-import { Dep, Shard } from '@shared/akari-shard'
+import { Config, Dep, Shard } from '@shared/akari-shard'
 import { OpggHttpApiAxiosHelper } from '@shared/http-api-axios-helper/opgg'
 import axios from 'axios'
 
@@ -29,7 +29,8 @@ export class OpggRenderer {
   constructor(
     @Dep(SettingUtilsRenderer) private readonly _settingUtils: SettingUtilsRenderer,
     @Dep(LeagueClientRenderer) private readonly _leagueClient: LeagueClientRenderer,
-    @Dep(LoggerRenderer) private readonly _logger: LoggerRenderer
+    @Dep(LoggerRenderer) private readonly _logger: LoggerRenderer,
+    @Config() private readonly _config: { enableWatcher?: boolean } = {}
   ) {
     this._context = {
       settingUtils: this._settingUtils,
@@ -45,7 +46,9 @@ export class OpggRenderer {
     await syncOpggSettings(this._context)
     await this._preferencesService.migrate()
     await this._preferencesService.restore()
-    this._watcher.start()
+    if (this._config.enableWatcher !== false) {
+      this._watcher.start()
+    }
   }
 
   async updatePreferences(options: OpggPreferenceUpdate) {

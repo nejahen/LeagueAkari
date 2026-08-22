@@ -1,5 +1,5 @@
 <template>
-  <div class="relative -mt-4 flex h-full flex-col items-center justify-center">
+  <div class="relative flex h-full flex-col items-center justify-center">
     <NIcon class="relative -left-2 mb-4 text-[80px] text-black/20 dark:text-white/20">
       <AkariLogo />
     </NIcon>

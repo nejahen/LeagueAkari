@@ -146,6 +146,65 @@ Napi::Value FixWindowMethodA(const Napi::CallbackInfo& info) {
   return Napi::Boolean::New(env, true);
 }
 
+Napi::Boolean AnchorWindowToWorkArea(const Napi::CallbackInfo& info) {
+  Napi::Env env = info.Env();
+
+  if (info.Length() < 2 || !info[0].IsBuffer() || !info[1].IsString()) {
+    Napi::TypeError::New(env, "Expected a native window handle buffer and corner string").ThrowAsJavaScriptException();
+    return Napi::Boolean::New(env, false);
+  }
+
+  Napi::Buffer<uint8_t> nativeHandle = info[0].As<Napi::Buffer<uint8_t>>();
+  if (nativeHandle.Length() < sizeof(HWND)) {
+    Napi::RangeError::New(env, "Native window handle buffer is too small").ThrowAsJavaScriptException();
+    return Napi::Boolean::New(env, false);
+  }
+
+  HWND hwnd = nullptr;
+  std::memcpy(&hwnd, nativeHandle.Data(), sizeof(HWND));
+  if (!IsWindow(hwnd)) {
+    return Napi::Boolean::New(env, false);
+  }
+
+  std::string corner = info[1].As<Napi::String>().Utf8Value();
+  if (corner != "top-right" && corner != "bottom-right") {
+    Napi::RangeError::New(env, "Corner must be top-right or bottom-right").ThrowAsJavaScriptException();
+    return Napi::Boolean::New(env, false);
+  }
+
+  HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+  MONITORINFO monitorInfo = {};
+  monitorInfo.cbSize = sizeof(MONITORINFO);
+  RECT windowRect = {};
+
+  if (monitor == nullptr || !GetMonitorInfoW(monitor, &monitorInfo) || !GetWindowRect(hwnd, &windowRect)) {
+    return Napi::Boolean::New(env, false);
+  }
+
+  const int workAreaWidth = monitorInfo.rcWork.right - monitorInfo.rcWork.left;
+  const int workAreaHeight = monitorInfo.rcWork.bottom - monitorInfo.rcWork.top;
+  const int windowWidth = static_cast<int>(windowRect.right - windowRect.left);
+  const int windowHeight = static_cast<int>(windowRect.bottom - windowRect.top);
+  const int width = std::max(1, std::min(windowWidth, workAreaWidth));
+  const int height = std::max(1, std::min(windowHeight, workAreaHeight));
+  const bool needsResize = width != windowWidth || height != windowHeight;
+  const int x = monitorInfo.rcWork.right - width;
+  const int y = corner == "top-right" ? monitorInfo.rcWork.top : monitorInfo.rcWork.bottom - height;
+  const UINT flags = SWP_NOACTIVATE | SWP_NOZORDER | (needsResize ? 0 : SWP_NOSIZE);
+
+  const BOOL positioned = SetWindowPos(
+    hwnd,
+    nullptr,
+    x,
+    y,
+    width,
+    height,
+    flags
+  );
+
+  return Napi::Boolean::New(env, positioned == TRUE);
+}
+
 Napi::Value GetLeagueClientWindowPlacementInfo(const Napi::CallbackInfo& info) {
   Napi::Env env = info.Env();
 
@@ -281,6 +340,7 @@ Napi::Boolean IsProcessRunningNode(const Napi::CallbackInfo& info) {
 
 Napi::Object Init(Napi::Env env, Napi::Object exports) {
   exports.Set("fixWindowMethodA", Napi::Function::New(env, FixWindowMethodA));
+  exports.Set("anchorWindowToWorkArea", Napi::Function::New(env, AnchorWindowToWorkArea));
   exports.Set("isElevated", Napi::Function::New(env, IsElevated));
   exports.Set("getLeagueClientWindowPlacementInfo", Napi::Function::New(env, GetLeagueClientWindowPlacementInfo));
   exports.Set("getCommandLine1", Napi::Function::New(env, GetCommandLine1));

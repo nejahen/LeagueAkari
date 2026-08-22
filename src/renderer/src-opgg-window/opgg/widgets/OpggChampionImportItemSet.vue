@@ -1,6 +1,6 @@
 <template>
   <div
-    class="mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
+    class="opgg-data-card mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
     v-if="champion && canAddItemSet"
   >
     <div class="mb-2 flex items-center justify-between text-[13px] font-bold">
@@ -10,14 +10,8 @@
       <div class="flex h-10 items-center justify-between">
         <span class="text-[13px]">{{ t('opgg.champion.applyRunes') }}</span>
         <div class="flex min-w-19 justify-center">
-          <NButton
-            size="tiny"
-            type="primary"
-            secondary
-            @click="handleApply"
-            :disabled="!lcs.isConnected"
-          >
-            {{ t('opgg.champion.apply') }}
+          <NButton size="tiny" type="primary" secondary :loading="isApplying" @click="handleApply">
+            {{ t('opgg.champion.reimportItems') }}
           </NButton>
         </div>
       </div>
@@ -26,49 +20,70 @@
 </template>
 
 <script setup lang="ts">
-import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
-import { resolveDefaultChampionItems } from '@shared/shards/auto-champ-config'
+import { useAutoChampConfigStore } from '@renderer-shared/shards/auto-champ-config/store'
+import { resolveDefaultChampionItemsSelection } from '@shared/shards/auto-champ-config'
 import { useTranslation } from 'i18next-vue'
 import { NButton } from 'naive-ui'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
-import { useOpgg } from '../context'
+import { resolveDefaultLoadoutMeta, useOpgg } from '../context'
 import { useChampionLoadoutProfile } from '../custom-loadouts/use-champion-loadout-profile'
 import { hasItemsSets, useLoadout } from '../utils/loadout'
 
 const { champion, championId, mode, tier, region, position } = useOpgg()
-const { profile } = useChampionLoadoutProfile(championId)
+const { profile } = useChampionLoadoutProfile(championId, mode)
 const { writeItemSets, writeConfiguredItemSet } = useLoadout()
+const autoChampConfigStore = useAutoChampConfigStore()
 const { t } = useTranslation()
-const lcs = useLeagueClientStore()
+const isApplying = ref(false)
+
+const configuredItemsSelection = computed(() =>
+  resolveDefaultChampionItemsSelection(
+    profile.value,
+    autoChampConfigStore.settings.globalItemPresets
+  )
+)
 
 const canAddItemSet = computed(() => {
-  return champion.value && hasItemsSets(champion.value)
+  return Boolean(champion.value && (configuredItemsSelection.value || hasItemsSets(champion.value)))
 })
 
-const handleApply = () => {
+const handleApply = async () => {
   if (!champion.value) {
     return
   }
 
-  const configuredItems =
-    profile.value.defaultItemsSource?.type === 'recommended'
-      ? resolveDefaultChampionItems(profile.value)
-      : null
+  isApplying.value = true
+  try {
+    const configuredItems = configuredItemsSelection.value
 
-  if (configuredItems) {
-    return writeConfiguredItemSet(configuredItems, {
-      championId: champion.value.data.summary.id,
-      id: 'recommended',
-      name: t('opgg.champion.customLoadouts.recommendedDefaultName')
+    if (configuredItems) {
+      const meta = resolveDefaultLoadoutMeta(
+        profile.value,
+        configuredItems.source,
+        t('opgg.champion.customLoadouts.recommendedDefaultName'),
+        'items',
+        autoChampConfigStore.settings.globalItemPresets
+      )
+
+      return await writeConfiguredItemSet(configuredItems.items, {
+        championId: champion.value.data.summary.id,
+        id: meta.id,
+        name: meta.name,
+        scope: meta.scope,
+        gameMode: mode.value,
+        replaceManagedItemSets: true
+      })
+    }
+
+    return await writeItemSets(champion.value, {
+      position: position.value,
+      mode: mode.value,
+      region: region.value,
+      tier: tier.value
     })
+  } finally {
+    isApplying.value = false
   }
-
-  return writeItemSets(champion.value, {
-    position: position.value,
-    mode: mode.value,
-    region: region.value,
-    tier: tier.value
-  })
 }
 </script>

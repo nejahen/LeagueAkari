@@ -2,7 +2,9 @@
   <div class="flex h-6 min-w-0 flex-1 items-center">
     <NModal v-model:show="show">
       <div
-        class="w-[min(90vw,50rem)] overflow-hidden rounded-lg border border-solid border-white/10 bg-neutral-100 dark:bg-neutral-900"
+        ref="modalContainer"
+        class="relative box-border flex flex-col overflow-hidden rounded-lg border border-solid border-white/10 bg-neutral-100 dark:bg-neutral-900"
+        :style="modalContainerStyle"
       >
         <div
           class="flex h-11 items-center gap-2 border-b border-black/10 px-3 dark:border-white/10"
@@ -10,6 +12,54 @@
           <div class="mr-auto text-base font-bold">
             {{ t(`automation.orderedChampionList.${type}ModalTitle`) }}
           </div>
+          <NPopover placement="bottom-end" trigger="click">
+            <template #trigger>
+              <NButton quaternary size="small" :focusable="false">
+                <template #icon>
+                  <NIcon><ResizeIcon /></NIcon>
+                </template>
+                {{ t('automation.orderedChampionList.size.title') }}
+              </NButton>
+            </template>
+
+            <div class="flex w-56 flex-col gap-2">
+              <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
+                <span class="text-xs text-black/65 dark:text-white/65">
+                  {{ t('automation.orderedChampionList.size.width') }}
+                </span>
+                <NInputNumber
+                  size="tiny"
+                  :value="modalSize.width"
+                  :min="minimumModalWidth"
+                  :max="maximumModalWidth"
+                  :step="20"
+                  :precision="0"
+                  @update:value="updateModalWidth"
+                />
+
+                <span class="text-xs text-black/65 dark:text-white/65">
+                  {{ t('automation.orderedChampionList.size.height') }}
+                </span>
+                <NInputNumber
+                  size="tiny"
+                  :value="modalSize.height"
+                  :min="minimumModalHeight"
+                  :max="maximumModalHeight"
+                  :step="20"
+                  :precision="0"
+                  @update:value="updateModalHeight"
+                />
+              </div>
+
+              <div class="text-[11px] leading-4 text-black/45 dark:text-white/45">
+                {{ t('automation.orderedChampionList.size.hint') }}
+              </div>
+
+              <NButton size="tiny" secondary @click="resetModalSize">
+                {{ t('automation.orderedChampionList.size.reset') }}
+              </NButton>
+            </div>
+          </NPopover>
           <NButton
             quaternary
             circle
@@ -27,9 +77,16 @@
 
         <OrderedChampionSelector
           v-model="champions"
+          class="min-h-0 flex-1"
           :champions="championOptions"
+          fill-available-height
           :loading="championCatalogLoading"
           :match-champion="matchChampion"
+        />
+
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute right-1 bottom-1 size-3 border-r-2 border-b-2 border-solid border-t-transparent border-r-black/25 border-b-black/25 border-l-transparent dark:border-r-white/35 dark:border-b-white/35"
         />
       </div>
     </NModal>
@@ -123,12 +180,18 @@ import {
 import ChampionIcon from '@renderer-shared/components/widgets/ChampionIcon.vue'
 import { useAkariResourceProvider } from '@renderer-shared/providers/akari-resource'
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
-import { Close as CloseIcon } from '@vicons/carbon'
+import { Close as CloseIcon, FitToScreen as ResizeIcon } from '@vicons/carbon'
 import { Edit20Filled as Edit20FilledIcon } from '@vicons/fluent'
-import { useElementSize } from '@vueuse/core'
+import { useElementSize, useResizeObserver, useWindowSize } from '@vueuse/core'
 import { useTranslation } from 'i18next-vue'
-import { NButton, NIcon, NModal, NPopover } from 'naive-ui'
-import { computed, useTemplateRef } from 'vue'
+import { NButton, NIcon, NInputNumber, NModal, NPopover } from 'naive-ui'
+import { computed, type CSSProperties, useTemplateRef } from 'vue'
+
+import {
+  MIN_ORDERED_CHAMPION_MODAL_HEIGHT,
+  MIN_ORDERED_CHAMPION_MODAL_WIDTH,
+  useOrderedChampionModalSize
+} from './ordered-champion-modal-size'
 
 const { t } = useTranslation()
 
@@ -148,7 +211,74 @@ const {
 const show = defineModel<boolean>('show', { default: false })
 const champions = defineModel<number[]>('champions', { default: () => [] })
 const previewContainer = useTemplateRef<HTMLElement>('previewContainer')
+const modalContainer = useTemplateRef<HTMLElement>('modalContainer')
 const { width: previewContainerWidth } = useElementSize(previewContainer)
+const { width: viewportWidth, height: viewportHeight } = useWindowSize()
+const { modalSize, updateModalSize, resetModalSize } = useOrderedChampionModalSize()
+
+const MODAL_VIEWPORT_MARGIN = 32
+const maximumModalWidth = computed(() => Math.max(240, viewportWidth.value - MODAL_VIEWPORT_MARGIN))
+const maximumModalHeight = computed(() =>
+  Math.max(240, viewportHeight.value - MODAL_VIEWPORT_MARGIN)
+)
+const minimumModalWidth = computed(() =>
+  Math.min(MIN_ORDERED_CHAMPION_MODAL_WIDTH, maximumModalWidth.value)
+)
+const minimumModalHeight = computed(() =>
+  Math.min(MIN_ORDERED_CHAMPION_MODAL_HEIGHT, maximumModalHeight.value)
+)
+
+const clampDimension = (value: number, minimum: number, maximum: number) =>
+  Math.min(maximum, Math.max(minimum, Math.round(value)))
+
+const applyModalSize = (width: number, height: number) => {
+  updateModalSize({
+    width: clampDimension(width, minimumModalWidth.value, maximumModalWidth.value),
+    height: clampDimension(height, minimumModalHeight.value, maximumModalHeight.value)
+  })
+}
+
+const updateModalWidth = (value: number | null) => {
+  if (value === null) {
+    return
+  }
+
+  applyModalSize(value, modalSize.height)
+}
+
+const updateModalHeight = (value: number | null) => {
+  if (value === null) {
+    return
+  }
+
+  applyModalSize(modalSize.width, value)
+}
+
+const modalContainerStyle = computed<CSSProperties>(() => ({
+  width: `${modalSize.width}px`,
+  height: `${modalSize.height}px`,
+  minWidth: `min(${MIN_ORDERED_CHAMPION_MODAL_WIDTH}px, calc(100vw - ${MODAL_VIEWPORT_MARGIN}px))`,
+  minHeight: `min(${MIN_ORDERED_CHAMPION_MODAL_HEIGHT}px, calc(100vh - ${MODAL_VIEWPORT_MARGIN}px))`,
+  maxWidth: `calc(100vw - ${MODAL_VIEWPORT_MARGIN}px)`,
+  maxHeight: `calc(100vh - ${MODAL_VIEWPORT_MARGIN}px)`,
+  resize: 'both'
+}))
+
+useResizeObserver(modalContainer, ([entry]) => {
+  if (!show.value || !entry) {
+    return
+  }
+
+  const modalElement = entry.target as HTMLElement
+  const width = modalElement.offsetWidth
+  const height = modalElement.offsetHeight
+
+  if (width === modalSize.width && height === modalSize.height) {
+    return
+  }
+
+  applyModalSize(width, height)
+})
 
 const PREVIEW_ICON_WIDTH = 20
 const PREVIEW_ITEM_GAP = 4

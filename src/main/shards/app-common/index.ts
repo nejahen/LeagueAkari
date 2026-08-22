@@ -1,10 +1,10 @@
 import elevateExecutablePath from '@resources/elevate.exe?asset&asarUnpack'
 import { IAkariShardInitDispose, Shard, SharedGlobalShard } from '@shared/akari-shard'
 import { APP_THEME_VALUES } from '@shared/types/app-theme'
+import { normalizeUiScale } from '@shared/utils/ui-scale'
 import { app, clipboard, shell } from 'electron'
-import { exec } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import os from 'node:os'
-import { promisify } from 'node:util'
 import { z } from 'zod'
 
 import { AkariProtocolMain } from '../akari-protocol'
@@ -13,14 +13,13 @@ import { AkariLogger, LoggerFactoryMain } from '../logger-factory'
 import { MobxUtilsMain } from '../mobx-utils'
 import { SettingFactoryMain } from '../setting-factory'
 import { SetterSettingService } from '../setting-factory/setter-setting-service'
+import { getAdministratorRelaunchArguments } from './administrator-relaunch'
 import { APP_COMMON_MAIN_NAMESPACE, type AppCommonMainContext } from './context'
 import { AppCommonDiagnosticsController } from './diagnostics-controller'
 import { AppCommonIpcHandlers } from './ipc-handlers'
 import { RendererLinkProtocol } from './renderer-link-protocol'
 import { AppCommonSettings, AppCommonState } from './state'
 import { AppCommonThemeController } from './theme-controller'
-
-const execAsync = promisify(exec)
 
 /**
  * 一些不知道如何分类的通用功能, 可以放到这里
@@ -141,6 +140,21 @@ export class AppCommonMain implements IAkariShardInitDispose {
     this._shared.global.restart()
   }
 
+  setUiScaleAndRelaunch(value: number | null) {
+    const uiScale = value === null ? null : normalizeUiScale(value)
+    if (value !== null && uiScale === null) {
+      throw new Error('Unsupported UI scale')
+    }
+
+    const currentScale = normalizeUiScale(this._shared.global.baseConfig.value?.uiScale)
+    if (currentScale === uiScale) {
+      return
+    }
+
+    this._shared.global.baseConfig.write({ uiScale })
+    this._shared.global.restart()
+  }
+
   openUserDataDir() {
     return shell.openPath(app.getPath('userData'))
   }
@@ -150,10 +164,25 @@ export class AppCommonMain implements IAkariShardInitDispose {
   }
 
   async relaunchAsAdministrator() {
-    const appPath = process.execPath
+    const args = getAdministratorRelaunchArguments({
+      executablePath: process.execPath,
+      applicationPath: app.getAppPath(),
+      isPackaged: app.isPackaged
+    })
 
-    await execAsync(`"${elevateExecutablePath}" "${appPath}"`, {
-      shell: 'cmd'
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(elevateExecutablePath, args, {
+        stdio: 'ignore'
+      })
+
+      child.once('error', reject)
+      child.once('exit', (code) => {
+        if (code === 0) {
+          resolve()
+        } else {
+          reject(new Error(`Failed to relaunch as administrator (exit code: ${code})`))
+        }
+      })
     })
 
     app.exit()

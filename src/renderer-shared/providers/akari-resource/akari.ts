@@ -3,22 +3,15 @@ import { i18next } from '@renderer-shared/i18n'
 import { useAppCommonStore } from '@renderer-shared/shards/app-common/store'
 import { useExtraAssetsStore } from '@renderer-shared/shards/extra-assets/store'
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
+import { isSelectableItemForItemSet } from '@shared/utils/item-set-item-validation'
 
+import { resolveAkariAssetUrl } from './asset-resolver'
 import type {
   AkariResourceProviderValue,
   AugmentDisplayResource,
   ItemInlineResource,
   MapNameContext
 } from './types'
-
-const AKARI_PREFIX = 'akari://'
-const AKARI_LEAGUE_CLIENT_HOST = 'league-client'
-const PROTOCOL_RE = /^(?:https?:|image:|data:|blob:|file:|ftp:|mailto:|tel:|javascript:|about:)/
-
-function normalizeLcuPath(path: string) {
-  const normalized = path.trim()
-  return normalized.startsWith('/') ? normalized : `/${normalized}`
-}
 
 export function createAkariResourceProvider(): AkariResourceProviderValue {
   const app = useAppCommonStore()
@@ -27,39 +20,7 @@ export function createAkariResourceProvider(): AkariResourceProviderValue {
 
   const assets = {
     resolve(source: string) {
-      const normalizedSource = source.trim()
-
-      if (!normalizedSource) {
-        return null
-      }
-
-      if (!PROTOCOL_RE.test(normalizedSource)) {
-        if (!leagueClient.isConnected) {
-          return null
-        }
-
-        return `akari://league-client${normalizeLcuPath(normalizedSource)}`
-      } else if (normalizedSource.startsWith(AKARI_PREFIX)) {
-        let url: URL
-
-        try {
-          url = new URL(normalizedSource)
-        } catch {
-          return null
-        }
-
-        if (url.host !== AKARI_LEAGUE_CLIENT_HOST) {
-          return null
-        }
-
-        if (!leagueClient.isConnected) {
-          return null
-        }
-
-        return `akari://league-client${normalizeLcuPath(`${url.pathname}${url.search}${url.hash}`)}`
-      }
-
-      return normalizedSource
+      return resolveAkariAssetUrl(source, leagueClient.isConnected)
     }
   }
 
@@ -162,6 +123,12 @@ export function createAkariResourceProvider(): AkariResourceProviderValue {
     },
 
     items: {
+      list() {
+        return Object.values(leagueClient.gameData.items)
+          .filter(isSelectableItemForItemSet)
+          .map((item) => itemInline(item.id))
+          .filter((item) => item !== null)
+      },
       display(id: number) {
         const item = leagueClient.gameData.items[id]
 

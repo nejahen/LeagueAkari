@@ -1,11 +1,14 @@
 import { GameClientMain } from '@main/shards/game-client'
 import icon from '@resources/OPGG_ICON.ico?asset'
-import { compareShallow, computed } from 'mobx'
+import { screen } from 'electron'
+import { compareShallow, computed, runInAction } from 'mobx'
 import { z } from 'zod'
 
 import { BaseAkariWindow } from '../base-akari-window'
 import type { WindowManagerMainContext } from '../context'
+import { CornerAnchorController } from '../corner-anchor-controller'
 import { repositionToAlignLeagueClientUx } from '../window-position-service'
+import { getDefaultOpggWindowBounds } from './layout'
 import { OpggWindowSettings, OpggWindowState } from './state'
 
 export class AkariOpggWindow extends BaseAkariWindow<OpggWindowState, OpggWindowSettings> {
@@ -14,10 +17,13 @@ export class AkariOpggWindow extends BaseAkariWindow<OpggWindowState, OpggWindow
   static readonly TITLE = 'OP.GG Akari'
   static readonly BASE_WIDTH = 480
   static readonly BASE_HEIGHT = 720
-  static readonly MIN_WIDTH = 530
+  static readonly MIN_WIDTH = 440
   static readonly MIN_HEIGHT = 530
+  static readonly LAYOUT_VERSION = 1
 
   public shortcutTargetId: string
+
+  private readonly _cornerAnchorController: CornerAnchorController
 
   constructor(_context: WindowManagerMainContext) {
     const state = new OpggWindowState()
@@ -35,12 +41,14 @@ export class AkariOpggWindow extends BaseAkariWindow<OpggWindowState, OpggWindow
       settingSchema: {
         enabled: { default: settings.enabled, schema: z.boolean() },
         autoShow: { default: settings.autoShow, schema: z.boolean() },
-        showShortcut: { default: settings.showShortcut, schema: z.string().nullable() }
+        showShortcut: { default: settings.showShortcut, schema: z.string().nullable() },
+        layoutVersion: { default: settings.layoutVersion, schema: z.number().int().nonnegative() }
       },
       browserWindowOptions: {
         title: AkariOpggWindow.TITLE,
         icon: icon,
         show: false,
+        resizable: true,
         fullscreenable: false,
         frame: false,
         maximizable: false,
@@ -49,7 +57,31 @@ export class AkariOpggWindow extends BaseAkariWindow<OpggWindowState, OpggWindow
       }
     })
 
+    this._cornerAnchorController = new CornerAnchorController({
+      corner: 'top-right',
+      minimumWidth: AkariOpggWindow.MIN_WIDTH,
+      minimumHeight: AkariOpggWindow.MIN_HEIGHT
+    })
     this.shortcutTargetId = `${this._namespace}/show`
+  }
+
+  protected override _createWindow() {
+    super._createWindow()
+
+    if (this._window) {
+      this._cornerAnchorController.attachWindow(this._window)
+    }
+  }
+
+  override show(inactive = false) {
+    this._cornerAnchorController.anchorNow()
+    super.show(inactive)
+  }
+
+  override showOrRestore(inactive = false) {
+    this._cornerAnchorController.anchorNow()
+    super.showOrRestore(inactive)
+    this._cornerAnchorController.anchorNow()
   }
 
   private _watchOpggWindow() {
@@ -140,7 +172,28 @@ export class AkariOpggWindow extends BaseAkariWindow<OpggWindowState, OpggWindow
   override async onInit() {
     await super.onInit()
 
+    if (this.settings.layoutVersion < AkariOpggWindow.LAYOUT_VERSION) {
+      const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+      const bounds = getDefaultOpggWindowBounds(display.workArea, {
+        minimumWidth: AkariOpggWindow.MIN_WIDTH,
+        minimumHeight: AkariOpggWindow.MIN_HEIGHT,
+        preferredHeight: AkariOpggWindow.BASE_HEIGHT
+      })
+
+      runInAction(() => {
+        this.state.setTrackedBounds(bounds)
+        this.settings.setLayoutVersion(AkariOpggWindow.LAYOUT_VERSION)
+      })
+      await this._settingService.set('layoutVersion', AkariOpggWindow.LAYOUT_VERSION)
+    }
+
+    this._cornerAnchorController.start()
     this._watchOpggWindow()
+  }
+
+  override async onDispose() {
+    this._cornerAnchorController.dispose()
+    await super.onDispose()
   }
 
   protected override getSettingPropKeys() {

@@ -7,6 +7,7 @@ export class OpggWindowSettings {
   opacity: number = 1
   pinned: boolean = true
   showShortcut: string | null = null
+  layoutVersion: number = 0
 
   setOpacity(opacity: number) {
     this.opacity = opacity
@@ -26,6 +27,10 @@ export class OpggWindowSettings {
 
   setShowShortcut(showShortcut: string | null) {
     this.showShortcut = showShortcut
+  }
+
+  setLayoutVersion(layoutVersion: number) {
+    this.layoutVersion = layoutVersion
   }
 
   constructor() {

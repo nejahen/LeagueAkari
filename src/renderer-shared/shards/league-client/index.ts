@@ -1,5 +1,9 @@
 import { Config, Dep, Shard } from '@shared/akari-shard'
 import { LeagueClientHttpApiAxiosHelper } from '@shared/http-api-axios-helper/league-client'
+import type {
+  InstalledItemSetFileSummary,
+  LocalItemSetScanResult
+} from '@shared/shards/league-client'
 import { UxCommandLine } from '@shared/shards/league-client-ux'
 import type { LcuEvent } from '@shared/types/league-client/event'
 import { SummonerInfo } from '@shared/types/league-client/summoner'
@@ -104,6 +108,28 @@ export class LeagueClientRenderer {
 
   writeItemSetsToDisk(items: any[] | null, clearPrevious?: boolean) {
     return this._ipc.call(MAIN_SHARD_NAMESPACE, 'writeItemSetsToDisk', items, clearPrevious)
+  }
+
+  listItemSetFiles(championId: number | null = null) {
+    return this._ipc.call(MAIN_SHARD_NAMESPACE, 'listItemSetFiles', championId) as Promise<
+      InstalledItemSetFileSummary[]
+    >
+  }
+
+  listLocalItemSetFiles() {
+    return this._ipc.call(
+      MAIN_SHARD_NAMESPACE,
+      'listLocalItemSetFiles'
+    ) as Promise<LocalItemSetScanResult>
+  }
+
+  deleteItemSetFiles(championId: number | null, fileNames: string[]) {
+    return this._ipc.call(
+      MAIN_SHARD_NAMESPACE,
+      'deleteItemSetFiles',
+      championId,
+      fileNames
+    ) as Promise<string[]>
   }
 
   fixWindowMethodA(config?: { baseHeight: number; baseWidth: number }) {

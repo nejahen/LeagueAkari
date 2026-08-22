@@ -14,6 +14,15 @@ settings:
       locale:
         label: Language
         description: Set the primary language for League Akari
+      uiScale:
+        label: Interface Scale
+        description: Follow the system or use an independent scale for League Akari. A restart is required
+        followSystem: Follow System
+        dialog:
+          title: Change Interface Scale
+          content: League Akari will use {{scale}} and restart. Native Windows dialogs remain system controlled
+          positiveText: Save and Restart
+          negativeText: Cancel
       mainWindowCloseAction:
         label: Main Window Close Action
         description: The action to be executed when the main window is closed
@@ -62,18 +71,18 @@ settings:
           aurora: Aurora Violet
           butter: Butter Yellow
     selfUpdate:
-      title: Application Update
-      temporarilyUnsupported: In-app updates are not currently supported on this platform. Update checks and automatic updates are disabled.
+      title: Upstream Update Reminder
+      temporarilyUnsupported: Upstream version checks are not currently supported on this platform. Update reminders are disabled.
       autoCheckUpdates:
-        label: Auto Check Updates
-        description: Periodically check for new versions
+        label: Check Upstream Automatically
+        description: Periodically check for new LeagueAkari releases. Reminders never download or install updates.
       autoDownloadUpdates:
         label: Auto Download Updates
         description: Automatically start the update process when a new release is detected
-      checkUpdates: Check Updates
-      currentRelease: Current Release
+      checkUpdates: Check Upstream
+      currentRelease: Current Upstream Release
       downloadRelease: Download Release
-      newRelease: New Release
+      newRelease: View New Upstream Release
       cancelUpdate: Cancel Update
       restartNow: Restart Now
       updateProgress:
@@ -86,9 +95,9 @@ settings:
         waitingForRestart: Waiting for restart
         waitingForRestartDescription: The auto-update process will be performed after closing the application
       checkUpdatesResult:
-        no-updates: No new version available
-        new-updates: New version available
-        failed: Failed to check for updates {{reason}}
+        no-updates: No new upstream version is available
+        new-updates: A new upstream version is available. It will not be installed automatically.
+        failed: Failed to check upstream updates {{reason}}
       updateDir:
         label: Update Directory
         description: The current location of the downloaded update. If the complete auto-update process cannot be executed, manual update is required

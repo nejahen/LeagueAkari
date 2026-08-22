@@ -1,6 +1,6 @@
 <template>
   <div
-    class="mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
+    class="opgg-data-card mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
     v-if="champion && champion.data.last_items && champion.data.last_items.length"
   >
     <div class="mb-2 flex items-center justify-between text-[13px] font-bold">
@@ -51,15 +51,6 @@
             {{ ((s.win / (s.play || 1)) * 100).toFixed(2) }}%
           </div>
         </div>
-        <NCheckbox
-          class="ml-2"
-          size="small"
-          :checked="isRecommendedSituationalItems(s.ids)"
-          :disabled="!canSelectRecommendedSituationalItems(s.ids)"
-          @update:checked="() => handleDefaultSituationalItems(s.ids)"
-        >
-          {{ t('opgg.champion.customLoadouts.defaultShort') }}
-        </NCheckbox>
       </div>
     </div>
   </div>
@@ -69,30 +60,15 @@
 import ItemDisplay from '@renderer-shared/components/widgets/ItemDisplay.vue'
 import { ArrowForwardIosOutlined as ArrowForwardIosOutlinedIcon } from '@vicons/material'
 import { useTranslation } from 'i18next-vue'
-import { NCheckbox, NIcon, useMessage } from 'naive-ui'
+import { NCheckbox, NIcon } from 'naive-ui'
 import { ref, watchEffect } from 'vue'
 
 import { useOpgg } from '../context'
-import { useChampionLoadoutProfile } from '../custom-loadouts/use-champion-loadout-profile'
 
-const { champion, championId } = useOpgg()
-const {
-  toggleRecommendedSituationalItems,
-  isRecommendedSituationalItems,
-  canSelectRecommendedSituationalItems
-} = useChampionLoadoutProfile(championId)
+const { champion } = useOpgg()
 const { t } = useTranslation()
-const message = useMessage()
 
 const isLastItemsExpanded = ref(false)
-
-const handleDefaultSituationalItems = async (items: number[]) => {
-  try {
-    await toggleRecommendedSituationalItems(items)
-  } catch (error) {
-    message.error((error as Error).message)
-  }
-}
 
 watchEffect(() => {
   if (!champion.value) {

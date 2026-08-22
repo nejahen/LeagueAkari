@@ -116,6 +116,13 @@ const targetDefinitions = [
     descriptionKey: 'settings.app.basic.locale.description'
   },
   {
+    id: 'app.basic.ui-scale',
+    route: { tab: 'basic' },
+    parentId: 'app.basic',
+    labelKey: 'settings.app.basic.uiScale.label',
+    descriptionKey: 'settings.app.basic.uiScale.description'
+  },
+  {
     id: 'app.basic.preferred-lol-source',
     route: { tab: 'basic' },
     parentId: 'app.basic',
@@ -141,13 +148,6 @@ const targetDefinitions = [
     parentId: 'app.self-update',
     labelKey: 'settings.app.selfUpdate.autoCheckUpdates.label',
     descriptionKey: 'settings.app.selfUpdate.autoCheckUpdates.description'
-  },
-  {
-    id: 'app.self-update.auto-download',
-    route: { tab: 'basic' },
-    parentId: 'app.self-update',
-    labelKey: 'settings.app.selfUpdate.autoDownloadUpdates.label',
-    descriptionKey: 'settings.app.selfUpdate.autoDownloadUpdates.description'
   },
   {
     id: 'app.self-update.check',

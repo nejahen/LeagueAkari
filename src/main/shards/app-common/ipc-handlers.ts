@@ -16,6 +16,10 @@ export class AppCommonIpcHandlers {
       this.appCommon.setDisableHardwareAccelerationAndRelaunch(disabled)
     })
 
+    ipc.onCall(namespace, 'setUiScale', (_, value: number | null) => {
+      this.appCommon.setUiScaleAndRelaunch(value)
+    })
+
     ipc.onCall(namespace, 'relaunchAsAdministrator', () => {
       return this.appCommon.relaunchAsAdministrator()
     })

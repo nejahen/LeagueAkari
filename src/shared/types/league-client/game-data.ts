@@ -167,6 +167,7 @@ export interface Item {
   description: string
   active: boolean
   inStore: boolean
+  displayInItemSets?: boolean
   from: number[]
   to: number[]
   categories: string[]

@@ -7,8 +7,11 @@ import { useLeagueClientStore } from '@renderer-shared/shards/league-client/stor
 import {
   type ChampionLoadoutDefaultSource,
   type ChampionLoadoutProfile,
-  resolveDefaultChampionItems,
+  type GlobalItemPresets,
+  resolveChampionLoadoutProfile,
+  resolveDefaultChampionItemsSelection,
   resolveDefaultChampionRunes,
+  resolveDefaultSummonerSpells,
   shouldUseAutomaticChampionLoadout
 } from '@shared/shards/auto-champ-config'
 import {
@@ -26,6 +29,11 @@ import { useTranslation } from 'i18next-vue'
 import { useMessage } from 'naive-ui'
 import { InjectionKey, Ref, inject, onMounted, provide, ref, shallowRef, watch } from 'vue'
 
+import {
+  createAutoApplySelectionGuard,
+  resolveAutoApplyItemsAction,
+  resolveCurrentChampionId
+} from './auto-apply'
 import { hasItemsSets, useLoadout } from './utils/loadout'
 
 // 对齐 auto champ config (暂定)
@@ -90,19 +98,29 @@ type AutoChampConfigCheckResult = {
 
 type AutoChampConfigCheckFn = (options: AutoChampConfigCheckOptions) => AutoChampConfigCheckResult
 
-function resolveDefaultLoadoutMeta(
+export function resolveDefaultLoadoutMeta(
   profile: ChampionLoadoutProfile,
   source: ChampionLoadoutDefaultSource,
-  recommendedName: string
+  recommendedName: string,
+  target: 'runes' | 'items',
+  globalItemPresets: GlobalItemPresets
 ) {
   if (source?.type === 'custom') {
-    const preset = profile.presets.find((item) => item.id === source.presetId)
+    const presets = target === 'runes' ? profile.runePresets : profile.itemPresets
+    const preset = presets.find((item) => item.id === source.presetId)
     if (preset) {
       return { id: preset.id, name: preset.name }
     }
   }
 
-  return { id: 'recommended', name: recommendedName }
+  if (target === 'items' && source?.type === 'global') {
+    const preset = globalItemPresets[source.presetId]
+    if (preset) {
+      return { id: preset.id, name: preset.name, scope: 'global' as const }
+    }
+  }
+
+  return { id: 'recommended', name: recommendedName, scope: 'custom' as const }
 }
 
 function useHasAutoChampConfig(): AutoChampConfigCheckFn {
@@ -148,7 +166,7 @@ function useHasAutoChampConfig(): AutoChampConfigCheckFn {
   }
 }
 
-export function provideOpgg() {
+export function provideOpgg(options: { syncGame?: boolean } = {}) {
   const og = useInstance(OpggRenderer)
 
   const lcs = useLeagueClientStore()
@@ -158,8 +176,14 @@ export function provideOpgg() {
 
   const message = useMessage()
 
-  const { setSummonerSpells, setRunes, setConfiguredRunes, writeItemSets, writeConfiguredItemSet } =
-    useLoadout()
+  const {
+    setSummonerSpells,
+    setRunes,
+    setConfiguredRunes,
+    writeItemSets,
+    writeConfiguredItemSet,
+    clearItemSets
+  } = useLoadout()
 
   const { t } = useTranslation()
 
@@ -188,6 +212,7 @@ export function provideOpgg() {
   const queueKeeper = new QueueKeeper([{ id: 'default' }])
 
   const isLoading = ref(false)
+  const autoApplySelectionGuard = createAutoApplySelectionGuard()
 
   const ensureVersionFor = async (
     region0: RegionType,
@@ -417,6 +442,10 @@ export function provideOpgg() {
 
   // sync game
   const activeSession = useStableComputed(() => {
+    if (options.syncGame === false) {
+      return null
+    }
+
     if (!lcs.champSelect.session || !lcs.gameflow.session) {
       return null
     }
@@ -431,7 +460,7 @@ export function provideOpgg() {
       return null
     }
 
-    const championId = selfActionChampionId ?? self.championId // 可能是 0
+    const championId = resolveCurrentChampionId(self.championId, selfActionChampionId)
 
     if (!championId) {
       return null
@@ -447,6 +476,7 @@ export function provideOpgg() {
     })
 
     return {
+      sessionId: lcs.champSelect.session.id || String(lcs.champSelect.session.gameId),
       championId,
       assignedPosition: self.assignedPosition,
       gameMode: queue.gameMode,
@@ -455,11 +485,29 @@ export function provideOpgg() {
     }
   })
 
+  watch(activeSession, (active) => {
+    if (!active) {
+      autoApplySelectionGuard.reset()
+    }
+  })
+
+  watch(
+    [
+      () => autoChampConfigStore.settings.loadoutProfiles,
+      () => autoChampConfigStore.settings.globalItemPresets
+    ],
+    () => autoApplySelectionGuard.reset()
+  )
+
   // handle to champion (if supported)
   // and auto
   watchDebounced(
-    activeSession,
-    async (active) => {
+    [
+      activeSession,
+      () => autoChampConfigStore.settings.loadoutProfiles,
+      () => autoChampConfigStore.settings.globalItemPresets
+    ],
+    async ([active]) => {
       if (!active) {
         return
       }
@@ -527,6 +575,12 @@ export function provideOpgg() {
         active.championId !== -3 /* cherry bravery */ &&
         !lcs.champSelect.disabledChampionIds.has(active.championId)
       ) {
+        const selectionKey = `${active.sessionId}:${active.championId}:${mode0}`
+
+        if (!autoApplySelectionGuard.shouldApply(selectionKey)) {
+          return
+        }
+
         currentTab.value = 'champion'
         championId.value = active.championId
 
@@ -539,19 +593,28 @@ export function provideOpgg() {
         // 处理自动化
         const summonerSpells = champion.value?.data.summoner_spells
         const runes = champion.value?.data.runes
-        const loadoutProfile = autoChampConfigStore.settings.loadoutProfiles[active.championId]
+        const loadoutProfile = resolveChampionLoadoutProfile(
+          autoChampConfigStore.settings.loadoutProfiles,
+          active.championId,
+          mode0
+        )
         const defaultRunes = resolveDefaultChampionRunes(loadoutProfile)
-        const defaultItems = resolveDefaultChampionItems(loadoutProfile)
+        const defaultItemsSelection = resolveDefaultChampionItemsSelection(
+          loadoutProfile,
+          autoChampConfigStore.settings.globalItemPresets
+        )
+        const defaultSummonerSpells = resolveDefaultSummonerSpells(loadoutProfile)
         const recommendedName = t('opgg.champion.customLoadouts.recommendedDefaultName')
 
-        if (
-          !isFakeKiwi &&
-          !active.hasAutoSpellsConfig &&
-          summonerSpells &&
-          summonerSpells[0] &&
-          ogs.frontendSettings.autoApplySpells
-        ) {
-          setSummonerSpells(summonerSpells[0].ids, flashPosition.value)
+        if (!isFakeKiwi && !active.hasAutoSpellsConfig && ogs.frontendSettings.autoApplySpells) {
+          if (defaultSummonerSpells) {
+            setSummonerSpells(
+              [defaultSummonerSpells.spell1Id, defaultSummonerSpells.spell2Id],
+              flashPosition.value
+            )
+          } else if (summonerSpells?.[0]) {
+            setSummonerSpells(summonerSpells[0].ids, flashPosition.value)
+          }
         }
 
         if (!isFakeKiwi && !active.hasAutoRunesConfig && ogs.frontendSettings.autoApplyRunes) {
@@ -559,7 +622,9 @@ export function provideOpgg() {
             const meta = resolveDefaultLoadoutMeta(
               loadoutProfile,
               loadoutProfile.defaultRunesSource,
-              recommendedName
+              recommendedName,
+              'runes',
+              autoChampConfigStore.settings.globalItemPresets
             )
             setConfiguredRunes(defaultRunes, {
               championId: active.championId,
@@ -571,28 +636,41 @@ export function provideOpgg() {
         }
 
         if (ogs.frontendSettings.autoApplyItems) {
-          if (defaultItems && loadoutProfile) {
+          const itemAutoApplyAction = resolveAutoApplyItemsAction(
+            ogs.frontendSettings.autoApplyItemsMode,
+            Boolean(defaultItemsSelection && loadoutProfile),
+            Boolean(
+              shouldUseAutomaticChampionLoadout(loadoutProfile, 'items') &&
+              champion.value &&
+              hasItemsSets(champion.value)
+            )
+          )
+
+          if (itemAutoApplyAction === 'default-items' && defaultItemsSelection && loadoutProfile) {
             const meta = resolveDefaultLoadoutMeta(
               loadoutProfile,
-              loadoutProfile.defaultItemsSource,
-              recommendedName
+              defaultItemsSelection.source,
+              recommendedName,
+              'items',
+              autoChampConfigStore.settings.globalItemPresets
             )
-            writeConfiguredItemSet(defaultItems, {
+            await writeConfiguredItemSet(defaultItemsSelection.items, {
               championId: active.championId,
               id: meta.id,
-              name: meta.name
+              name: meta.name,
+              scope: meta.scope,
+              gameMode: mode0,
+              replaceManagedItemSets: true
             })
-          } else if (
-            shouldUseAutomaticChampionLoadout(loadoutProfile, 'items') &&
-            champion.value &&
-            hasItemsSets(champion.value)
-          ) {
-            writeItemSets(champion.value, {
+          } else if (itemAutoApplyAction === 'opgg-items' && champion.value) {
+            await writeItemSets(champion.value, {
               position: position0,
               mode: mode0,
               region: region.value,
               tier: tier.value
             })
+          } else if (itemAutoApplyAction === 'clear-items') {
+            await clearItemSets()
           }
         }
       }

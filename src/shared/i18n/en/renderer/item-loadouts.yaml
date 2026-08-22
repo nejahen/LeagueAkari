@@ -1,0 +1,184 @@
+itemLoadouts:
+  eyebrow: LOCAL ITEM BUILD MANAGER
+  title: Item Plan Library
+  description: Read League local item files and manage plans by champion and game mode
+  clientConnected: Client connected
+  clientDisconnected: Client disconnected
+  systemFiles: Generated Item Files
+  importLocal: Read Game Item Files
+  addPreset: New Plan
+  library: Plan Library
+  presetCount: '{{count}} total'
+  searchPreset: Search plans
+  hasDefault: Has default
+  assignmentCount: '{{count}} assignments'
+  installedCount: 'Written for {{count}} champions'
+  noSearchResult: No matching plans
+  empty: No custom item plans yet
+  createFirst: Create the first plan
+  syncHint: Editing core or situational items updates every linked champion and mode
+  editItems: Edit Items
+  deletePreset: Delete Plan
+  confirmDelete: Confirm Delete
+  cancel: Cancel
+  deleteConfirm: Delete this plan, {{assignments}} champion and mode assignments, and generated files for {{files}} champions?
+  coreItems: Core Items
+  situationalItems: Situational Items
+  noSituationalItems: No situational items
+  assignments: Champions and Modes
+  assignmentsHint: ARAM covers both standard ARAM and Hextech ARAM
+  selectChampions: Select one or more champions
+  selectModes: Select modes
+  makeDefault: Also set as automatic default
+  makeDefaultShort: Default
+  addAssignments: Add Assignments
+  written: Written to client
+  removeAssignment: Remove this assignment
+  noAssignments: No champions or modes linked yet
+  writeNow: Write to Client Now
+  writeHint: Select champions to create item files available in the in-game shop
+  selectWriteChampions: Select champions to write
+  selectWriteModes: Select game modes to write
+  writeButton: Write for {{count}} Champions
+  writeFileNote: Summoner's Rift and ARAM use separate map files. Writing does not change automatic defaults
+  noSelectionTitle: Select or create an item plan
+  noSelectionDescription: Each plan can link to multiple champions and modes, and can be edited, deleted, or written to the client at any time
+  saved: Item plan saved
+  saveFailed: 'Save failed: {{reason}}'
+  syncNeedsClient: Plan data updated. Generated files could not sync while the client is disconnected
+  syncedFiles: Updated item files for {{count}} champions
+  assignmentsAdded: Assignments added
+  writeFailed: No item files were written
+  writtenCount: Wrote {{count}} champion and mode item files
+  deleteNeedsClient: Connect the client before deleting this plan so its generated files can also be recycled
+  deleted: Plan deleted. {{count}} item files moved to the Recycle Bin
+  deleteFailed: 'Delete failed: {{reason}}'
+  championPicker:
+    assignmentTitle: Select Champions to Link
+    writeTitle: Select Champions for Item Files
+    search: Search champion name, alias, or ID
+    selectedOnly: Selected only
+    selected: Selected Champions
+    selectedCount: '{{count}} selected'
+    clear: Clear
+    remove: Remove {{name}}
+    emptySelected: Select champions from the grid below
+    allChampions: Champion List
+    visibleCount: '{{count}} shown'
+    noMatching: No champions match the current filters
+    connectForChampions: Connect the League client to read the champion list
+    confirm: Confirm Selection
+    roles:
+      all: All
+      fighter: Fighter
+      tank: Tank
+      mage: Mage
+      assassin: Assassin
+      marksman: Marksman
+      support: Support
+  visual:
+    itemsTitle: Item Icons and Order
+    dragHint: Drag item icons to reorder them or move them between core and situational groups
+    saveItems: Save Item Changes
+    resetItems: Undo Changes
+    coreRequired: Keep at least one core item before saving
+    itemsSaved: Item order and groups saved
+    itemCount: '{{count}} items'
+    coreHint: Left to right is the purchase order
+    situationalHint: Choose according to the match
+    emptyCore: Drag items here to use them as core items
+    emptySituational: Drag items here to use them as situational items
+    removeItem: Remove item {{id}}
+    noChampionsForMode: No champions linked to this mode
+  localEditor:
+    addTitle: New Local Item Plan
+    editTitle: Edit Local Item Plan
+    name: Plan Name
+    namePlaceholder: Enter a local plan name
+    defaultName: Local Item Plan {{index}}
+    nameRequired: Enter a plan name
+    nameDuplicate: A plan with this name already exists
+    localItemPool: Client Items
+    localItemPoolHint: The item list comes from the current League client
+    categories: Item Categories
+    categoryHint: Select multiple filters
+    clearFilters: Clear
+    visibleItemCount: '{{count}} shown'
+    searchItems: Search item name or ID
+    dragOrClickHint: Drag into a group below, or click to add to the active group
+    price: '{{price}} gold'
+    free: Free
+    addItemTo: Add {{item}} to {{target}}
+    noMatchingItems: No matching items
+    connectForItems: Connect the League client to read its item list
+    selectedItems: Selected Items
+    save: Save Local Plan
+    sort:
+      priceAsc: Gold low to high
+      priceDesc: Gold high to low
+      name: Sort by name
+    category:
+      attackDamage: Attack Damage
+      criticalStrike: Critical Strike
+      attackSpeed: Attack Speed
+      armorPenetration: Armor Penetration
+      abilityPower: Ability Power
+      magicPenetration: Magic Penetration
+      health: Health and Regen
+      armor: Armor
+      magicResist: Magic Resist
+      abilityHaste: Ability Haste
+      movementSpeed: Movement Speed
+      lifeSteal: Lifesteal and Vamp
+  localImport:
+    title: Import Local Item Plan
+    description: Copy a plan from champion recommendation JSON files in the game directory
+    search: Search files, plans, or blocks
+    refresh: Scan Again
+    sourceDirectory: Source directory
+    scanning: Scanning local item files
+    files: Local Files
+    fileCount: '{{count}} total'
+    sourceGenerated: Generated Here
+    sourceLocal: Local Game File
+    blockCount: '{{count}} blocks'
+    invalidJson: The JSON file could not be read
+    noValidBlocks: No importable item blocks
+    noSearchResult: No matching local files
+    noFiles: No item JSON files in this directory
+    selectionHint: Each block may be a separate build. Select one core block and include optional blocks only when they should be merged.
+    itemCount: '{{count}} items'
+    selectedCore: Core Block
+    setAsCore: Set as Core
+    addAsSituational: Add as Situational
+    emptyBlock: This block has no valid items
+    selectFile: Select a file on the left to view its item blocks
+    copyNote: Import copies content and leaves the original file unchanged
+    importAndEdit: Import and Edit
+    connectClient: Connect the League client first so the local item directory can be located
+    scanFailed: 'Scan failed: {{reason}}'
+    allChampions: All Champions
+    championCount: '{{count}} champions'
+    allMaps: All Maps
+  installed:
+    manage: Manage Generated Items
+    title: Generated Item Builds for This Champion
+    description: Only item files created here for the current champion are shown. Game files and files from other tools are excluded
+    allTitle: Generated Item Files
+    allDescription: Shows generated item files for every champion. Game files and files from other tools are excluded. Deleted files are moved to the Windows Recycle Bin
+    refresh: Refresh
+    selectAll: Select All
+    count: '{{count}} total, {{selected}} selected'
+    unreadable: The file cannot be parsed but can still be deleted
+    empty: No generated item builds are available for this champion
+    close: Close
+    delete: Move to Recycle Bin
+    deleteSelected: Delete Selected ({{count}})
+    deleteConfirm: Move the selected {{count}} item builds to the Recycle Bin?
+    deleted: Moved {{count}} item builds to the Recycle Bin
+    loadFailed: 'Failed to read item builds: {{reason}}'
+    deleteFailed: 'Failed to delete item builds: {{reason}}'
+  modes:
+    ranked: Summoner's Rift (Ranked)
+    aram: ARAM and Hextech ARAM
+    urf: Ultra Rapid Fire

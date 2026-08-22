@@ -2,6 +2,7 @@ import { Dep, IAkariShardInitDispose, Shard } from '@shared/akari-shard'
 import type {
   ChampionLoadoutProfile,
   ChampionRunesConfig,
+  GlobalItemPreset,
   SummonerSpellsConfig
 } from '@shared/shards/auto-champ-config'
 
@@ -87,12 +88,29 @@ export class AutoChampConfigRenderer implements IAkariShardInitDispose {
     )
   }
 
-  updateLoadoutProfile(championId: number, profile: ChampionLoadoutProfile | null) {
+  updateLoadoutProfile(championId: number, mode: string, profile: ChampionLoadoutProfile | null) {
     return this._context.ipc.call(
       AUTO_CHAMP_CONFIG_MAIN_NAMESPACE,
       'updateLoadoutProfile',
       championId,
+      mode,
       profile
+    )
+  }
+
+  upsertGlobalItemPreset(preset: GlobalItemPreset) {
+    return this._context.ipc.call(
+      AUTO_CHAMP_CONFIG_MAIN_NAMESPACE,
+      'upsertGlobalItemPreset',
+      preset
+    )
+  }
+
+  deleteGlobalItemPreset(presetId: string) {
+    return this._context.ipc.call(
+      AUTO_CHAMP_CONFIG_MAIN_NAMESPACE,
+      'deleteGlobalItemPreset',
+      presetId
     )
   }
 

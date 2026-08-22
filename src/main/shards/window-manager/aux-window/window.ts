@@ -6,7 +6,9 @@ import { z } from 'zod'
 
 import { BaseAkariWindow } from '../base-akari-window'
 import type { WindowManagerMainContext } from '../context'
+import { CornerAnchorController } from '../corner-anchor-controller'
 import { repositionToAlignLeagueClientUx } from '../window-position-service'
+import { getAuxWindowAutoVisibility } from './auto-visibility'
 import { AuxWindowSettings, AuxWindowState } from './state'
 
 export class AkariAuxWindow extends BaseAkariWindow<AuxWindowState, AuxWindowSettings> {
@@ -14,11 +16,13 @@ export class AkariAuxWindow extends BaseAkariWindow<AuxWindowState, AuxWindowSet
   static readonly HTML_ENTRY = 'aux-window.html'
   static readonly TITLE = 'Mini Akari'
   static readonly BASE_WIDTH = 340
-  static readonly BASE_HEIGHT = 420
+  static readonly BASE_HEIGHT = 360
   static readonly MIN_WIDTH = 340
-  static readonly MIN_HEIGHT = 420
+  static readonly MIN_HEIGHT = 320
 
   static readonly QUICK_CLOSE_TIP_STORAGE_KEY = 'quickCloseTip'
+
+  private readonly _cornerAnchorController: CornerAnchorController
 
   constructor(_context: WindowManagerMainContext) {
     const state = new AuxWindowState()
@@ -49,30 +53,44 @@ export class AkariAuxWindow extends BaseAkariWindow<AuxWindowState, AuxWindowSet
         trafficLightPosition: { x: 8, y: 8 }
       }
     })
+
+    this._cornerAnchorController = new CornerAnchorController({
+      corner: 'bottom-right',
+      minimumWidth: AkariAuxWindow.MIN_WIDTH,
+      minimumHeight: AkariAuxWindow.MIN_HEIGHT
+    })
+  }
+
+  protected override _createWindow() {
+    super._createWindow()
+
+    if (this._window) {
+      this._cornerAnchorController.attachWindow(this._window)
+    }
+  }
+
+  override show(inactive = false) {
+    this._cornerAnchorController.anchorNow()
+    super.show(inactive)
+  }
+
+  override showOrRestore(inactive = false) {
+    this._cornerAnchorController.anchorNow()
+    super.showOrRestore(inactive)
+    this._cornerAnchorController.anchorNow()
   }
 
   private _watchAuxWindow() {
     const showTiming = computed(() => {
-      if (!this.settings.autoShow) {
-        return 'ignore'
-      }
+      const champSelectSession = this._leagueClient.data.champSelect.session
 
-      if (!this.state.ready) {
-        return 'ignore'
-      }
-
-      switch (this._leagueClient.data.gameflow.phase) {
-        case 'ChampSelect':
-          if (this._leagueClient.data.champSelect.session?.isSpectating) {
-            return 'ignore'
-          }
-        case 'Lobby':
-        case 'Matchmaking':
-        case 'ReadyCheck':
-          return 'show'
-      }
-
-      return 'hide'
+      return getAuxWindowAutoVisibility({
+        autoShow: this.settings.autoShow,
+        ready: this.state.ready,
+        phase: this._leagueClient.data.gameflow.phase,
+        hasChampSelectSession: Boolean(champSelectSession),
+        isSpectating: Boolean(champSelectSession?.isSpectating)
+      })
     })
 
     // normally show & hide
@@ -166,7 +184,13 @@ export class AkariAuxWindow extends BaseAkariWindow<AuxWindowState, AuxWindowSet
   override async onInit() {
     await super.onInit()
 
+    this._cornerAnchorController.start()
     this._watchAuxWindow()
+  }
+
+  override async onDispose() {
+    this._cornerAnchorController.dispose()
+    await super.onDispose()
   }
 
   protected override getSettingPropKeys() {

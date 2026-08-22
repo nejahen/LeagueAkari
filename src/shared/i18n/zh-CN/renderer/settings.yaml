@@ -14,6 +14,15 @@ settings:
       locale:
         label: 语言
         description: 设置 League Akari 的主语言
+      uiScale:
+        label: 界面缩放
+        description: 可跟随系统，也可让 League Akari 使用独立缩放比例。修改后需要重启软件
+        followSystem: 跟随系统
+        dialog:
+          title: 修改界面缩放
+          content: 将使用 {{scale}} 并重启 League Akari。Windows 原生窗口仍由系统控制
+          positiveText: 保存并重启
+          negativeText: 取消
       mainWindowCloseAction:
         label: 主窗口关闭策略
         description: 当关闭主窗口时所执行的行为
@@ -62,18 +71,18 @@ settings:
           aurora: 极光紫
           butter: 奶油黄
     selfUpdate:
-      title: 应用更新
-      temporarilyUnsupported: 当前平台暂不支持应用内更新。更新检查与自动更新已停用。
+      title: 原版更新提醒
+      temporarilyUnsupported: 当前平台暂不支持原版版本检查，更新提醒已停用。
       autoCheckUpdates:
-        label: 自动检查更新
-        description: 周期性检查是否有新版本
+        label: 自动检查原版更新
+        description: 周期性检查原版 LeagueAkari 是否发布新版本。仅提醒，不下载或安装。
       autoDownloadUpdates:
         label: 自动下载更新
         description: 检测到有新版本可用时，自动开始更新流程
-      checkUpdates: 检查更新
-      currentRelease: 当前版本内容
+      checkUpdates: 检查原版更新
+      currentRelease: 原版当前版本说明
       downloadRelease: 下载更新包
-      newRelease: 新版本内容
+      newRelease: 查看原版新版本
       cancelUpdate: 取消更新
       restartNow: 立即重启
       updateProgress:
@@ -86,9 +95,9 @@ settings:
         waitingForRestart: 等待重新启动
         waitingForRestartDescription: 关闭应用后将进行自动更新流程
       checkUpdatesResult:
-        no-updates: 当前没有可用更新
-        new-updates: 发现新版本
-        failed: 检查更新失败 {{reason}}
+        no-updates: 原版当前没有新版本
+        new-updates: 发现原版新版本，只会提醒，不会自动更新
+        failed: 检查原版更新失败 {{reason}}
       updateDir:
         label: 更新目录
         description: 当前更新已下载的位置，若无法执行完整的自动更新流程，则需要手动更新

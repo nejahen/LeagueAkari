@@ -33,9 +33,8 @@
       <ContactChannels :channels="contactChannels?.channels ?? []" />
       <div class="button-group">
         <NButton
-          v-if="externalDownloadUrl"
           tag="a"
-          :href="externalDownloadUrl"
+          :href="upstreamReleasesUrl"
           target="_blank"
           rel="noreferrer"
           secondary
@@ -44,53 +43,16 @@
           <template #icon>
             <NIcon><ExternalLinkIcon /></NIcon>
           </template>
-          {{ t('notifications.updateModal.externalDownload') }}
+          {{ t('notifications.updateModal.releasePage') }}
         </NButton>
         <NCheckbox
-          v-if="release.isNew && release.isUpdateSupported"
+          v-if="release.isNew"
           @update:checked="(val) => emits('ignoreVersion', release!.version, val)"
-          :disabled="updatePhase !== null"
           :checked="props.release?.version === props.ignoreVersion"
           size="small"
         >
           {{ t('notifications.updateModal.ignoreThisVersion') }}
         </NCheckbox>
-        <span v-if="updateStatusText" class="update-status-text">
-          {{ updateStatusText }}
-        </span>
-        <NButton
-          v-if="release.isNew && release.isUpdateSupported && updatePhase !== null"
-          secondary
-          type="warning"
-          size="small"
-          @click="emits('cancelUpdate')"
-        >
-          {{ t('notifications.updateModal.cancelUpdate') }}
-        </NButton>
-        <NButton
-          v-if="release.isNew && release.isUpdateSupported && updatePhase === 'waiting-for-restart'"
-          type="primary"
-          size="small"
-          @click="emits('closeAndUpdate')"
-        >
-          {{ t('notifications.updateModal.waitingForRestart') }}
-        </NButton>
-        <NButton
-          v-if="release.isNew && release.isUpdateSupported && updatePhase === 'download-failed'"
-          type="primary"
-          size="small"
-          @click="emits('startDownload')"
-        >
-          {{ t('notifications.updateModal.retryUpdate') }}
-        </NButton>
-        <NButton
-          v-if="release.isNew && release.isUpdateSupported && updatePhase === null"
-          type="primary"
-          size="small"
-          @click="emits('startDownload')"
-        >
-          {{ t('notifications.updateModal.startUpdate') }}
-        </NButton>
       </div>
     </div>
   </NModal>
@@ -98,8 +60,9 @@
 
 <script setup lang="ts">
 import { markdownIt } from '@renderer-shared/utils/markdown'
+import { LEAGUE_AKARI_GITHUB } from '@shared/constants/common'
 import type { AkariContactChannels } from '@shared/shards/akari-api'
-import type { SelfUpdateReleaseInfo, UpdateProgressInfo } from '@shared/shards/self-update'
+import type { SelfUpdateReleaseInfo } from '@shared/shards/self-update'
 import { ExternalLink as ExternalLinkIcon } from '@vicons/tabler'
 import { useTranslation } from 'i18next-vue'
 import { NButton, NCheckbox, NIcon, NModal, NScrollbar } from 'naive-ui'
@@ -111,14 +74,10 @@ const props = defineProps<{
   release: SelfUpdateReleaseInfo | null
   contactChannels: AkariContactChannels | null
   ignoreVersion: string | null
-  updateProgressInfo: UpdateProgressInfo | null
 }>()
 
 const emits = defineEmits<{
   ignoreVersion: [version: string, ignore: boolean]
-  startDownload: []
-  cancelUpdate: []
-  closeAndUpdate: []
 }>()
 
 const { t } = useTranslation()
@@ -127,39 +86,12 @@ const markdownHtmlText = computed(() => {
   return markdownIt.render(props.release?.description || t('notifications.updateModal.noUpdateMd'))
 })
 
-const updatePhase = computed(() => props.updateProgressInfo?.phase ?? null)
-
-const updateStatusText = computed(() => {
-  switch (updatePhase.value) {
-    case 'downloading':
-      return t('notifications.updateModal.downloading', {
-        progress: ((props.updateProgressInfo?.downloadingProgress ?? 0) * 100).toFixed(0)
-      })
-    case 'download-failed':
-      return t('notifications.updateModal.downloadFailed')
-    default:
-      return null
-  }
-})
-
-const externalDownloadUrl = computed(() => {
-  return props.release?.artifact?.downloadUrl ?? null
-})
+const upstreamReleasesUrl = `${LEAGUE_AKARI_GITHUB}/releases`
 
 const show = defineModel<boolean>('show', { default: false })
 </script>
 
 <style scoped>
-.update-status-text {
-  color: rgba(0, 0, 0, 0.55);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-
-  [data-theme='dark'] & {
-    color: rgba(255, 255, 255, 0.55);
-  }
-}
-
 .markdown-container {
   user-select: text;
   padding: 16px 20px;

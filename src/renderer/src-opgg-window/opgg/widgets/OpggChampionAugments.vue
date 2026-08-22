@@ -1,6 +1,6 @@
 <template>
   <div
-    class="mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
+    class="opgg-data-card mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
     v-if="augments && Object.keys(augments).length"
   >
     <NTabs v-model:value="augmentTab" size="small" :animated="false">

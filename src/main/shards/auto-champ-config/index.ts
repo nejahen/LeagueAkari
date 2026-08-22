@@ -1,5 +1,5 @@
 import { IAkariShardInitDispose, Shard } from '@shared/akari-shard'
-import type { ChampionLoadoutProfile } from '@shared/shards/auto-champ-config'
+import type { ChampionLoadoutProfile, GlobalItemPreset } from '@shared/shards/auto-champ-config'
 import { z } from 'zod'
 
 import { AkariIpcMain } from '../ipc'
@@ -18,6 +18,7 @@ import { AutoChampConfigIpcHandlers } from './ipc-handlers'
 import {
   championLoadoutProfilesSchema,
   championRunesV2PresetSchema,
+  globalItemPresetsSchema,
   summonerSpellsPresetSchema
 } from './setting-schemas'
 import { AutoChampConfigSettings, ChampionRunesConfig, SummonerSpellsConfig } from './state'
@@ -56,6 +57,10 @@ export class AutoChampionConfigMain implements IAkariShardInitDispose {
         loadoutProfiles: {
           default: this.settings.loadoutProfiles,
           schema: championLoadoutProfilesSchema
+        },
+        globalItemPresets: {
+          default: this.settings.globalItemPresets,
+          schema: globalItemPresetsSchema
         }
       },
       this.settings
@@ -84,8 +89,25 @@ export class AutoChampionConfigMain implements IAkariShardInitDispose {
     await this._settingService.set('summonerSpells', this.settings.summonerSpells)
   }
 
-  async updateLoadoutProfile(championId: number, profile: ChampionLoadoutProfile | null) {
-    this.settings.updateLoadoutProfile(championId, profile)
+  async updateLoadoutProfile(
+    championId: number,
+    mode: string,
+    profile: ChampionLoadoutProfile | null
+  ) {
+    this.settings.updateLoadoutProfile(championId, mode, profile)
+    await this._settingService.set('loadoutProfiles', this.settings.loadoutProfiles)
+    await this._settingService.set('globalItemPresets', this.settings.globalItemPresets)
+  }
+
+  async upsertGlobalItemPreset(preset: GlobalItemPreset) {
+    this.settings.upsertGlobalItemPreset(preset)
+    await this._settingService.set('globalItemPresets', this.settings.globalItemPresets)
+    await this._settingService.set('loadoutProfiles', this.settings.loadoutProfiles)
+  }
+
+  async deleteGlobalItemPreset(presetId: string) {
+    this.settings.deleteGlobalItemPreset(presetId)
+    await this._settingService.set('globalItemPresets', this.settings.globalItemPresets)
     await this._settingService.set('loadoutProfiles', this.settings.loadoutProfiles)
   }
 
@@ -96,7 +118,8 @@ export class AutoChampionConfigMain implements IAkariShardInitDispose {
       'enabled',
       'runesV2',
       'summonerSpells',
-      'loadoutProfiles'
+      'loadoutProfiles',
+      'globalItemPresets'
     ])
   }
 

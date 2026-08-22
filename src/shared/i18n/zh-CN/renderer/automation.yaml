@@ -189,6 +189,12 @@ automation:
     pickModalTitle: 自动选择英雄
     banModalTitle: 自动禁用英雄
     close: 关闭
+    size:
+      title: 尺寸
+      width: 宽度
+      height: 高度
+      hint: 可输入尺寸，也可拖动弹窗右下角。修改后自动保存。
+      reset: 恢复默认大小
     searchForChampion: 搜索英雄
     edit: 编辑
     unselected: 未选择

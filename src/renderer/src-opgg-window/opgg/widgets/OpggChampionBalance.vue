@@ -1,6 +1,6 @@
 <template>
   <div
-    class="mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-white/10"
+    class="opgg-data-card mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-white/10"
     v-if="balance && balanceItems.length"
   >
     <div

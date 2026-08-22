@@ -15,9 +15,7 @@
       :release="sus.releaseInfo"
       :update-progress-info="sus.updateProgressInfo"
       :is-collapsed="isCollapsed"
-      @start="handleStartUpdate"
-      @cancel="handleCancelUpdate"
-      @restart="handleRestartUpdate"
+      @start="handleShowUpdateReminder"
     />
 
     <!-- connection hub -->
@@ -108,9 +106,7 @@ import { useLeagueClientUxStore } from '@renderer-shared/shards/league-client-ux
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
 import { profileIconUri } from '@renderer-shared/shards/league-client/game-data-assets'
 import { useRespawnTimerStore } from '@renderer-shared/shards/respawn-timer/store'
-import { SelfUpdateRenderer } from '@renderer-shared/shards/self-update'
 import { useSelfUpdateStore } from '@renderer-shared/shards/self-update/store'
-import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
 import { useMainWindowStore } from '@renderer-shared/shards/window-manager/store'
 import { SummonerInfo } from '@shared/types/league-client/summoner'
 import {
@@ -124,6 +120,7 @@ import { computed, useTemplateRef, watch } from 'vue'
 
 import { useMainWindowAppContext } from '@main-window/context'
 import { PlayerTabsRenderer } from '@main-window/shards/player-tabs'
+import { SimpleNotificationsRenderer } from '@main-window/shards/simple-notifications'
 
 import ClientConnection from './ClientConnection.vue'
 import { RespawnTimerItem } from './respawn-timer-item'
@@ -142,27 +139,14 @@ const mws = useMainWindowStore()
 const sus = useSelfUpdateStore()
 
 const pt = useInstance(PlayerTabsRenderer)
-const su = useInstance(SelfUpdateRenderer)
-const wm = useInstance(WindowManagerRenderer)
+const simpleNotifications = useInstance(SimpleNotificationsRenderer)
 
 const updateStatus = computed(() =>
   resolveUpdateStatusDisplay(sus.releaseInfo, sus.updateProgressInfo, sus.settings.ignoreVersion)
 )
 
-const handleCancelUpdate = () => {
-  void su.cancelUpdate()
-}
-
-const handleRestartUpdate = () => {
-  wm.mainWindow.closeForce()
-}
-
-const handleStartUpdate = () => {
-  if (import.meta.env.DEV) {
-    void su.forceStartUpdate()
-  } else {
-    void su.startUpdate()
-  }
+const handleShowUpdateReminder = () => {
+  simpleNotifications.showNewReleaseModal()
 }
 
 const notification = useNotification()

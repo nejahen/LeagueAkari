@@ -50,6 +50,9 @@ auxWindow:
         vote_transition: 投票过渡
         team_vote_reveal: 团队投票展示
     operations:
+      autoPick:
+        label: 自动选择英雄
+        unavailable: 当前模式无方案
       dodge:
         label: 退出英雄选择
         button: 立即秒退

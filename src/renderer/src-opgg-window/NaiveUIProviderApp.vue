@@ -26,6 +26,7 @@ import {
   createAkariResourceProvider
 } from '@renderer-shared/providers/akari-resource'
 import { useAppCommonStore } from '@renderer-shared/shards/app-common/store'
+import { useCommunityDragonEditorGameData } from '@renderer-shared/shards/league-client/community-dragon-editor-data'
 import {
   getNaiveUiLocale,
   getNaiveUiTheme,
@@ -38,6 +39,8 @@ import App from './App.vue'
 
 const as = useAppCommonStore()
 const akariResourceProvider = createAkariResourceProvider()
+
+useCommunityDragonEditorGameData(() => as.settings.locale)
 
 const themeOverrides = computed(() => {
   return getNaiveUiThemeOverrides(as.themeId, true)

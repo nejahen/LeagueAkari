@@ -43,6 +43,10 @@ export class AppCommonRenderer implements IAkariShardInitDispose {
     return this._ipc.call(MAIN_SHARD_NAMESPACE, 'setDisableHardwareAcceleration', s)
   }
 
+  setUiScale(s: number | null) {
+    return this._ipc.call(MAIN_SHARD_NAMESPACE, 'setUiScale', s)
+  }
+
   setLocale(s: string) {
     return this._settingUtils.set(MAIN_SHARD_NAMESPACE, 'locale', s)
   }

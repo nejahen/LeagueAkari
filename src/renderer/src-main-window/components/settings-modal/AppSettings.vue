@@ -31,6 +31,20 @@
           />
         </SettingsRow>
         <SettingsRow
+          setting-id="app.basic.ui-scale"
+          :label="t('settings.app.basic.uiScale.label')"
+          :label-description="t('settings.app.basic.uiScale.description')"
+          :label-width="400"
+        >
+          <NSelect
+            class="w-40!"
+            size="small"
+            :value="configuredUiScale"
+            :options="uiScaleOptions"
+            @update:value="handleUiScaleUpdate"
+          />
+        </SettingsRow>
+        <SettingsRow
           setting-id="app.basic.preferred-lol-source"
           :label="t('settings.app.basic.preferredLolSource.label')"
           :label-description="t('settings.app.basic.preferredLolSource.description')"
@@ -148,20 +162,6 @@
           />
         </SettingsRow>
         <SettingsRow
-          setting-id="app.self-update.auto-download"
-          :label="t('settings.app.selfUpdate.autoDownloadUpdates.label')"
-          :label-description="t('settings.app.selfUpdate.autoDownloadUpdates.description')"
-          :label-width="400"
-          :disabled="!sus.isUpdateSupportedOnCurrentPlatform"
-        >
-          <NSwitch
-            size="small"
-            :value="sus.settings.autoDownloadUpdates"
-            :disabled="!sus.isUpdateSupportedOnCurrentPlatform"
-            @update:value="(val: boolean) => su.setAutoDownloadUpdates(val)"
-          />
-        </SettingsRow>
-        <SettingsRow
           setting-id="app.self-update.check"
           :label="t('settings.app.selfUpdate.checkUpdates')"
           :label-width="400"
@@ -191,95 +191,7 @@
                 {{ t('settings.app.selfUpdate.currentRelease') }}
               </template>
             </NButton>
-            <NButton
-              size="small"
-              v-if="sus.releaseInfo?.isNew && sus.releaseInfo.isUpdateSupported"
-              :disabled="!sus.isUpdateSupportedOnCurrentPlatform || sus.updateProgressInfo !== null"
-              secondary
-              @click="() => su.startUpdate()"
-            >
-              {{ t('settings.app.selfUpdate.downloadRelease') }}
-            </NButton>
-            <NButton
-              size="small"
-              v-if="sus.updateProgressInfo"
-              :disabled="!sus.isUpdateSupportedOnCurrentPlatform"
-              secondary
-              type="warning"
-              @click="() => su.cancelUpdate()"
-            >
-              {{ t('settings.app.selfUpdate.cancelUpdate') }}
-            </NButton>
           </NFlex>
-        </SettingsRow>
-        <SettingsRow
-          v-if="sus.updateProgressInfo"
-          :label="t('settings.app.selfUpdate.updateProgress.label')"
-          :label-description="t('settings.app.selfUpdate.updateProgress.description')"
-          :label-width="400"
-          align="start"
-          :disabled="!sus.isUpdateSupportedOnCurrentPlatform"
-        >
-          <NSteps
-            class="w-full"
-            :vertical="lessThan1024px"
-            size="small"
-            :current="processStatus.current"
-            :status="processStatus.status"
-          >
-            <NStep>
-              <template #title>
-                <span class="step-title">{{
-                  t('settings.app.selfUpdate.updateProgress.downloading')
-                }}</span>
-              </template>
-              <div class="step-description">
-                {{
-                  t('settings.app.selfUpdate.updateProgress.finished', {
-                    progress: (sus.updateProgressInfo.downloadingProgress * 100).toFixed()
-                  })
-                }}
-              </div>
-              <div class="step-description" v-if="sus.updateProgressInfo.phase === 'downloading'">
-                {{
-                  t('settings.app.selfUpdate.updateProgress.remain', {
-                    time: formatSeconds(sus.updateProgressInfo.downloadTimeLeft, 1)
-                  })
-                }}
-              </div>
-              <div
-                class="step-description"
-                v-if="sus.updateProgressInfo.phase === 'download-failed'"
-              >
-                {{ t('settings.app.selfUpdate.updateProgress.downloadFailed') }}
-              </div>
-            </NStep>
-            <NStep>
-              <template #title>
-                <span class="step-title">{{
-                  t('settings.app.selfUpdate.updateProgress.waitingForRestart')
-                }}</span>
-              </template>
-              <div class="step-description">
-                {{ t('settings.app.selfUpdate.updateProgress.waitingForRestartDescription') }}
-              </div>
-            </NStep>
-          </NSteps>
-        </SettingsRow>
-        <SettingsRow
-          :label="t('settings.app.selfUpdate.updateDir.label')"
-          :label-description="t('settings.app.selfUpdate.updateDir.description')"
-          :label-width="400"
-          v-if="processStatus.current === 1 && processStatus.status !== 'error'"
-          :disabled="!sus.isUpdateSupportedOnCurrentPlatform"
-        >
-          <NButton
-            size="small"
-            secondary
-            :disabled="!sus.isUpdateSupportedOnCurrentPlatform"
-            @click="() => su.openNewUpdatesDir()"
-            >{{ t('settings.app.selfUpdate.updateDir.open') }}</NButton
-          >
         </SettingsRow>
       </SettingsSection>
       <SettingsSection
@@ -476,8 +388,6 @@ import {
   BUILTIN_LIGHT_THEME_IDS,
   getThemeColorTheme
 } from '@shared/types/app-theme'
-import { formatSeconds } from '@shared/utils/format'
-import { useMediaQuery } from '@vueuse/core'
 import { useTranslation } from 'i18next-vue'
 import {
   NButton,
@@ -490,8 +400,6 @@ import {
   NRadioGroup,
   NScrollbar,
   NSelect,
-  NStep,
-  NSteps,
   NSwitch,
   NTooltip,
   useDialog,
@@ -552,6 +460,31 @@ const locales = [
   { label: '中文', value: 'zh-CN' },
   { label: 'English', value: 'en' }
 ]
+
+const configuredUiScale = computed(() => as.baseConfig?.uiScale ?? 'system')
+
+const uiScaleOptions = computed(() => [
+  { label: t('settings.app.basic.uiScale.followSystem'), value: 'system' },
+  ...[0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2].map((value) => ({
+    label: `${Math.round(value * 100)}%`,
+    value
+  }))
+])
+
+const handleUiScaleUpdate = (value: string | number) => {
+  const scale = value === 'system' ? null : Number(value)
+  const label = scale === null ? t('settings.app.basic.uiScale.followSystem') : `${scale * 100}%`
+
+  dialog.warning({
+    title: t('settings.app.basic.uiScale.dialog.title'),
+    content: t('settings.app.basic.uiScale.dialog.content', { scale: label }),
+    positiveText: t('settings.app.basic.uiScale.dialog.positiveText'),
+    negativeText: t('settings.app.basic.uiScale.dialog.negativeText'),
+    onPositiveClick: async () => {
+      await app.setUiScale(scale)
+    }
+  })
+}
 
 const lolSourceOptions = [
   { label: 'SGP', value: 'sgp' },
@@ -716,40 +649,6 @@ const handleCheckUpdates = async () => {
 const handleShowUpdateModal = () => {
   sn.showNewReleaseModal()
 }
-
-const processStatus = computed(() => {
-  if (!sus.updateProgressInfo) {
-    return {
-      current: 0,
-      status: 'wait' as const
-    }
-  }
-
-  switch (sus.updateProgressInfo.phase) {
-    case 'downloading':
-      return {
-        current: 1,
-        status: 'process' as const
-      }
-    case 'download-failed':
-      return {
-        current: 1,
-        status: 'error' as const
-      }
-    case 'waiting-for-restart':
-      return {
-        current: 2,
-        status: 'process' as const
-      }
-    default:
-      return {
-        current: 0,
-        status: 'wait' as const
-      }
-  }
-})
-
-const lessThan1024px = useMediaQuery('(max-width: 1024px)')
 </script>
 
 <style scoped>

@@ -183,6 +183,8 @@ navigation:
     menu:
       match-history: 战绩
       ongoing-game: 对局
+      opgg-loadouts: 装备符文
+      item-loadouts: 装备方案
       automation: 自动操作
       toolkit: 工具集
       test: 测试
@@ -200,7 +202,7 @@ navigation:
       inConnectionLoop: 连接中...
       connectedClient: 已连接的客户端
       update:
-        available: 下载更新
+        available: 原版有新版本
         downloading: 下载中 {{progress}}%
         retry: 重试下载
         ready: 重启更新

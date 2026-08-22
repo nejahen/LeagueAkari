@@ -1,4 +1,9 @@
 opgg:
+  mainPage:
+    title: OP.GG Builds and Runes
+    description: Select a champion, mode, and position in advance to review recommendations and save default runes, summoner spells, and items. Applying them requires a connected League client
+    clientConnected: League client connected
+    clientDisconnected: Browse mode
   titlebar:
     close: Close
     minimize: Minimize
@@ -16,6 +21,7 @@ opgg:
     rankTier: Rank Tier
     position: Position
     version: Version
+    noVersions: No versions
     modes:
       ranked: Ranked
       aram: ARAM
@@ -77,6 +83,8 @@ opgg:
     replace: Provide
     create: Create
     noVersionFound: No version found
+    clientNotConnected: Start the League client and wait for the app to show Connected
+    champSelectRequired: Summoner spells can only be applied during champion select
     settings:
       title: OP.GG Settings
       enabled:
@@ -92,13 +100,19 @@ opgg:
           auto: Decide based on the current Flash position
       autoApplyRunes:
         label: Auto Apply Runes
-        description: Automatically apply the highest pick rate summoner spells and runes if the champion data matches the current mode. Only effective when the OP.GG window is enabled and visible
+        description: Apply once after a champion and mode are selected. Uses the saved default for that champion and mode first, then the first OP.GG recommendation
       autoApplySpells:
         label: Auto Apply Summoner Spells
-        description: Automatically apply the highest pick rate summoner spells and runes if the champion data matches the current mode. Only effective when the OP.GG window is enabled and visible
+        description: Apply once after a champion and mode are selected. Uses the saved default combination for that champion and mode first, then the first OP.GG recommendation
       autoApplyItems:
-        label: Auto Apply Item Builds
-        description: Automatically apply item builds if the champion data matches the current mode. Only effective when the OP.GG window is enabled and visible
+        label: Auto Import Item Builds
+        description: Import once after a champion and mode are selected. Choose the item source below
+      autoApplyItemsMode:
+        label: Automatic Item Source
+        description: Import the checked custom item preset first, then the checked recommended core row. When neither is selected, import nothing and clear the previous champion's Akari build
+        options:
+          defaultOrOpgg: Saved default, otherwise OP.GG
+          customDefaultOnly: Checked builds only
     success: 'Request sent: {{reason}}'
     summonerSpells: Summoner Spells
     runes: Rune Builds
@@ -127,6 +141,41 @@ opgg:
     spells: Summoner Spells
     apply: Apply
     runes: Rune Builds
+    independentLoadoutStats: 'Data scope: OP.GG reports rune and item win rates independently. The current API does not provide joint samples. Explicitly link each custom rune preset to its matching item preset below.'
+    haidou:
+      title: Haidou PRO Hextech Reference
+      source: Haidou PRO
+      openSource: Open the champion page on Haidou PRO
+      updatedAt: 'Data updated: {{time}}'
+      loadFailed: Haidou data could not be loaded. Check the network and try again
+      retry: Retry
+      augmentScope: Haidou's “augment runes” are in-game Hextech augments. This data does not contain a conventional primary path, secondary path, or stat shards
+      itemScope: Item data is marked as queue {{queueIds}}, which is standard ARAM. The original statistical scope is preserved here as a reference for Hextech mode
+      augments: Hextech Augments
+      items: Item Reference
+      itemsReadOnly: View only and excluded from automatic imports
+      allRarities: All Rarities
+      sortByTier: By Tier
+      sortByWinRate: By Win Rate
+      sortByPickRate: By Pick Rate
+      winRateShort: W
+      pickRateShort: P
+      coreCombinations: Core Combinations
+      followUpItems: Common Follow-up Items
+      situationalItems: Situational Items
+      build: Build {{index}}
+      buildTags:
+        ap: AP
+        ad: AD
+        tank: Tank
+        bruiser: Bruiser
+        assassin: Assassin
+        marksman: Marksman
+        support: Support
+        attackSpeed: Attack Speed
+        crit: Crit
+        lethality: Lethality
+        onHit: On-hit
     abilityBuild: Ability Leveling
     starterItemText: Starting Items
     prismItemText: Prism Tier Items
@@ -135,8 +184,32 @@ opgg:
     tierText: T{{tier}}
     applyRunes: Import Current Item Build
     applyRunesText: Build Applied
+    reimportItems: Re-import
     customLoadouts:
-      title: Custom Runes and Item Builds
+      title: Custom Presets
+      runePresetsTitle: Rune Presets
+      itemPresetsTitle: Item Presets
+      addShort: Add
+      applyRunesShort: Apply
+      applyItemsShort: Import
+      defaultRunesShort: Default Runes
+      defaultItemsShort: Default Items
+      linkedItemsLabel: Matching Items
+      selectLinkedItems: Select the item preset paired with these runes
+      createItemsBeforeLink: Create an item preset first
+      linkedItemsSaved: Matching item preset saved for these runes
+      linkedItemsCleared: Rune and item preset link removed
+      applyCombination: Apply the runes and import their matching item preset
+      applyCombinationShort: Apply Pair
+      combinationApplied: Runes and matching item preset applied
+      addRunePreset: Add Rune Preset
+      addItemPreset: Add Item Preset
+      editRunePreset: Edit Rune Preset
+      editItemPreset: Edit Item Preset
+      defaultRunePresetName: Custom Runes {{index}}
+      defaultItemPresetName: Custom Items {{index}}
+      selectRunePreset: Select a rune preset
+      selectItemPreset: Select an item preset
       addPreset: Add Preset
       editPreset: Edit Preset
       presetName: Preset Name
@@ -146,7 +219,21 @@ opgg:
       defaultPresetName: Custom Preset {{index}}
       selectPreset: Select a custom preset
       runes: Runes
+      runesHint: Select a primary path, secondary path, and stat shards
       incompleteRunesFeedback: Complete the rune selection
+      itemBuilder: Item Builder
+      dragItemsHint: Hold an item card with the drag marker and move it into a section. Drag selected items to reorder or switch sections. Clicking adds to the highlighted section
+      searchItems: Search by item name or ID
+      itemsLoading: Loading item data
+      itemsUnavailable: Item data failed to load. Check the network and reopen the window
+      runesLoading: Loading rune data
+      runesUnavailable: Rune data failed to load. Check the network and reopen the window
+      noMatchingItems: No available items match your search
+      clickToCore: Click to add “{{item}}” to the highlighted section
+      removeItem: Remove “{{item}}”
+      dropCoreItems: Drop core items here
+      dropSituationalItems: Drop situational items here
+      selectFallback: Add items with dropdown lists
       coreItems: Core Items
       coreItemsFeedback: Select at least one core item
       selectCoreItems: Select core items in purchase order
@@ -155,17 +242,34 @@ opgg:
       defaultRunes: Use as Default Runes
       defaultItems: Use as Default Items
       defaultShort: Default
+      defaultRunesSaved: Saved as the default runes for this champion and mode
+      defaultRunesCleared: Cleared the default runes for this champion and mode
+      defaultSpellsSaved: Saved as the default summoner spells for this champion and mode
+      defaultSpellsCleared: Cleared the default summoner spells for this champion and mode
+      defaultItemsSaved: Saved as the default items for this champion and mode
+      defaultItemsCleared: Cleared the default items for this champion and mode
       recommendedDefaultName: Recommended Default
-      apply: Apply Preset
+      applyRunes: Apply Runes
+      applyItems: Import Item Build
       edit: Edit
       delete: Delete
       deleteConfirm: Delete this preset?
+      deleteRuneConfirm: Delete this rune preset? Item presets will remain unchanged.
+      deleteItemConfirm: Delete this item preset? Rune presets will remain unchanged.
       cancel: Cancel
       save: Save
       saved: Preset saved
       deleted: Preset deleted
+      runePresetSaved: Rune preset saved
+      itemPresetSaved: Item preset saved
+      runePresetDeleted: Rune preset deleted
+      itemPresetDeleted: Item preset deleted
       empty: This champion has no custom presets
       createFirst: Create First Preset
+      emptyRunes: This champion and mode have no custom rune presets
+      emptyItems: This champion and mode have no custom item presets
+      createFirstRune: Create First Rune Preset
+      createFirstItem: Create First Item Preset
       none: None
     augmentAll: All
     augmentGold: Gold

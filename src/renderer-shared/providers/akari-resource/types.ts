@@ -26,6 +26,7 @@ export interface AkariResourceProviderValue {
   }
 
   items: {
+    list(): readonly ItemInlineResource[]
     display(id: number): ItemDisplayResource | null
   }
 

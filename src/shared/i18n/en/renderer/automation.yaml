@@ -189,6 +189,12 @@ automation:
     pickModalTitle: Auto Pick Champions
     banModalTitle: Auto Ban Champions
     close: Close
+    size:
+      title: Size
+      width: Width
+      height: Height
+      hint: Enter a size or drag the bottom-right corner. Changes are saved automatically.
+      reset: Restore Default Size
     searchForChampion: Search for Champion
     edit: Edit
     unselected: Unselected

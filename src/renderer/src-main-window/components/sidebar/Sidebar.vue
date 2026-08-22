@@ -60,7 +60,11 @@ import {
   Flash20Filled as Flash20FilledIcon,
   Games24Filled as Games24FilledIcon
 } from '@vicons/fluent'
-import { AnalyticsRound as AnalyticsRoundIcon } from '@vicons/material'
+import {
+  AnalyticsRound as AnalyticsRoundIcon,
+  AutoFixHighRound as AutoFixHighRoundIcon,
+  BackpackOutlined as BackpackOutlinedIcon
+} from '@vicons/material'
 import { useTranslation } from 'i18next-vue'
 import { NIcon } from 'naive-ui'
 import {
@@ -182,6 +186,16 @@ const menu = computed(() => {
       name: t('navigation.sidebar.menu.ongoing-game'),
       inProgress: shouldShowOngoingGameBadge.value,
       isDisabled: !lcs.isConnected
+    },
+    {
+      key: 'opgg-loadouts',
+      icon: renderIcon(AutoFixHighRoundIcon),
+      name: t('navigation.sidebar.menu.opgg-loadouts')
+    },
+    {
+      key: 'item-loadouts',
+      icon: renderIcon(BackpackOutlinedIcon),
+      name: t('navigation.sidebar.menu.item-loadouts')
     },
     {
       key: 'automation',

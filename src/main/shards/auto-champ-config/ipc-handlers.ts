@@ -1,4 +1,4 @@
-import type { ChampionLoadoutProfile } from '@shared/shards/auto-champ-config'
+import type { ChampionLoadoutProfile, GlobalItemPreset } from '@shared/shards/auto-champ-config'
 
 import type { AutoChampionConfigMainContext } from './context'
 import type { AutoChampionConfigMain } from './index'
@@ -32,9 +32,17 @@ export class AutoChampConfigIpcHandlers {
     ipc.onCall(
       namespace,
       'updateLoadoutProfile',
-      async (_, championId: number, profile: ChampionLoadoutProfile | null) => {
-        await this.autoChampionConfig.updateLoadoutProfile(championId, profile)
+      async (_, championId: number, mode: string, profile: ChampionLoadoutProfile | null) => {
+        await this.autoChampionConfig.updateLoadoutProfile(championId, mode, profile)
       }
     )
+
+    ipc.onCall(namespace, 'upsertGlobalItemPreset', async (_, preset: GlobalItemPreset) => {
+      await this.autoChampionConfig.upsertGlobalItemPreset(preset)
+    })
+
+    ipc.onCall(namespace, 'deleteGlobalItemPreset', async (_, presetId: string) => {
+      await this.autoChampionConfig.deleteGlobalItemPreset(presetId)
+    })
   }
 }

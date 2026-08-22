@@ -37,6 +37,7 @@ import { DEEP_LINK_PROTOCOL } from '@main/utils/deep-link'
 import { AkariManager } from '@shared/akari-shard'
 import { BaseConfig } from '@shared/types/common'
 import { formatError } from '@shared/utils/errors'
+import { normalizeUiScale } from '@shared/utils/ui-scale'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import duration from 'dayjs/plugin/duration'
@@ -216,6 +217,11 @@ export function bootstrap() {
 
   // 基础设置
   const baseConfig = readBaseConfig()
+  const uiScale = normalizeUiScale(baseConfig?.uiScale)
+
+  if (uiScale !== null) {
+    app.commandLine.appendSwitch('force-device-scale-factor', uiScale.toString())
+  }
 
   // 创建全局唯一的日志器
   const logLevel = baseConfig && baseConfig.logLevel ? baseConfig.logLevel : 'info'

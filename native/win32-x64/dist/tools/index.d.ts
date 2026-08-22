@@ -4,6 +4,7 @@ export declare class AkariNativeTools implements AkariToolsBinding {
     load(): void;
     isLoaded(): boolean;
     fixWindowMethodA(clientZoom: number, config: FixLeagueClientWindowConfig): boolean | null;
+    anchorWindowToWorkArea(nativeHandle: Buffer, corner: 'top-right' | 'bottom-right'): boolean;
     isElevated(): boolean;
     getLeagueClientWindowPlacementInfo(): LeagueClientWindowPlacementInfo | null;
     getCommandLine1(pid: number): string;

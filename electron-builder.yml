@@ -43,9 +43,18 @@ asarUnpack:
   - resources/**
 win:
   target:
-    - 7z
+    - target: 7z
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  artifactName: ${name}-${version}-win-${arch}.${ext}
   executableName: LeagueAkari
   icon: resources/LA_ICON.ico
+
+portable:
+  artifactName: ${name}-${version}-win-${arch}-portable.${ext}
 
 mac:
   target:

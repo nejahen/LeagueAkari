@@ -1,4 +1,5 @@
 export { createAkariResourceProvider } from './akari'
 export { default as AkariResourceProvider } from './AkariResourceProvider.vue'
+export { createCommunityDragonAkariResourceProvider } from './storybook'
 export { provideAkariResourceProvider, useAkariResourceProvider } from './context'
 export type * from './types'

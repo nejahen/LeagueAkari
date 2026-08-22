@@ -1,5 +1,20 @@
 <template>
   <NCard v-if="!isCustomGame" size="small">
+    <div class="flex h-6 items-center not-last:mb-0.5">
+      <span class="flex-1 text-xs text-black/70 dark:text-white/70">
+        {{ t('auxWindow.champSelect.operations.autoPick.label') }}
+        <template v-if="activePickEnabled === null">
+          ({{ t('auxWindow.champSelect.operations.autoPick.unavailable') }})
+        </template>
+      </span>
+      <NSwitch
+        size="small"
+        :value="activePickEnabled ?? false"
+        :disabled="activePickEnabled === null"
+        @update:value="handleAutoPickEnabledUpdate"
+      />
+    </div>
+
     <div class="flex h-6 items-center not-last:mb-0.5" v-if="!isCustomGame">
       <span class="flex-1 text-xs text-black/70 dark:text-white/70">{{
         t('auxWindow.champSelect.operations.dodge.label')
@@ -69,6 +84,26 @@ const isCustomGame = computed(() => {
 
   return lcs.gameflow.session.gameData.isCustomGame
 })
+
+const activePickEnabled = computed(() => {
+  const groupId = as2.activeGroupConfigId
+
+  if (!groupId) {
+    return null
+  }
+
+  return as2.settings.pickConfig[groupId]?.enabled ?? false
+})
+
+const handleAutoPickEnabledUpdate = (enabled: boolean) => {
+  const groupId = as2.activeGroupConfigId
+
+  if (!groupId) {
+    return
+  }
+
+  as.setPickConfig(groupId, { enabled })
+}
 
 const isLoopingDodge = ref(false)
 const iteration = ref(0)

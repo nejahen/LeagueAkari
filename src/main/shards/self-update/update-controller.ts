@@ -9,7 +9,6 @@ import {
   UPDATE_CHECK_INTERVAL
 } from './context'
 import { shouldRunSelfUpdateLifecycle } from './platform'
-import type { SelfUpdateExecutor } from './update-executor'
 
 export class SelfUpdateController {
   private readonly _releaseCheckTask = new IntervalTask(
@@ -19,10 +18,7 @@ export class SelfUpdateController {
   private _releaseCheckPromise: Promise<SelfUpdateReleaseInfo | null> | null = null
   private _isDisposed = false
 
-  constructor(
-    private readonly _context: SelfUpdateMainContext,
-    private readonly _executor: SelfUpdateExecutor
-  ) {}
+  constructor(private readonly _context: SelfUpdateMainContext) {}
 
   watchLatestRelease() {
     if (!shouldRunSelfUpdateLifecycle()) {
@@ -75,35 +71,6 @@ export class SelfUpdateController {
 
     this._releaseCheckPromise = releaseCheckPromise
     return releaseCheckPromise
-  }
-
-  watchUpdateProcess() {
-    if (!shouldRunSelfUpdateLifecycle()) {
-      this._context.logger.info('Skip self-update watcher on unsupported platform', {
-        platform: process.platform
-      })
-      return
-    }
-
-    this._context.mobxUtils.reaction(
-      () =>
-        [
-          this._context.settings.autoDownloadUpdates,
-          this._context.settings.ignoreVersion,
-          this._context.state.releaseInfo
-        ] as const,
-      ([yes, ignoreVersion, release]) => {
-        if (
-          yes &&
-          release?.isNew &&
-          release.isUpdateSupported &&
-          release.version !== ignoreVersion
-        ) {
-          void this._executor.start(release)
-        }
-      },
-      { equals: compareShallow }
-    )
   }
 
   registerHttpProxy() {

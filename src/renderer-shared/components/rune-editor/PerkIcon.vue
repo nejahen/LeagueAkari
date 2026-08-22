@@ -1,9 +1,5 @@
 <template>
-  <NPopover
-    v-if="lcs.isConnected && perkId && lcs.gameData.perks[perkId]"
-    :delay="500"
-    :keep-alive-on-hover="false"
-  >
+  <NPopover v-if="perkId && perk" :delay="500" :keep-alive-on-hover="false">
     <template #trigger>
       <div
         class="ring-wrapper"
@@ -14,7 +10,7 @@
         @click="emits('itemClick', perkId)"
       >
         <LcuImage
-          :src="lcs.gameData.perks[perkId].iconPath"
+          :src="perk.iconPath"
           v-bind="$attrs"
           :style="{ width: `${size}px`, height: `${size}px` }"
           class="perk"
@@ -22,14 +18,14 @@
       </div>
     </template>
     <div :style="{ 'max-width': `${maxWidth}px` }" class="info">
-      <LcuImage class="image" :src="lcs.gameData.perks[perkId].iconPath" />
-      <div class="right-side">({{ perkId || '-' }}) {{ lcs.gameData.perks[perkId].name }}</div>
+      <LcuImage class="image" :src="perk.iconPath" />
+      <div class="right-side">({{ perkId || '-' }}) {{ perk.name }}</div>
     </div>
     <div
       :style="{ 'max-width': `${maxWidth}px` }"
       style="font-size: 12px"
       lol-view
-      v-html="lcs.gameData.perks[perkId].longDesc"
+      v-html="perk.longDescriptionHtml"
     ></div>
   </NPopover>
   <div
@@ -45,10 +41,15 @@
 
 <script setup lang="ts">
 import LcuImage from '@renderer-shared/components/LcuImage.vue'
-import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
+import { useAkariResourceProvider } from '@renderer-shared/providers/akari-resource'
 import { NPopover } from 'naive-ui'
+import { computed } from 'vue'
 
-const { size = 20, maxWidth = 400 } = defineProps<{
+const {
+  perkId,
+  size = 20,
+  maxWidth = 400
+} = defineProps<{
   selected?: boolean
   darken?: boolean
   perkId?: number
@@ -60,7 +61,8 @@ const emits = defineEmits<{
   itemClick: [perkId: number]
 }>()
 
-const lcs = useLeagueClientStore()
+const resources = useAkariResourceProvider()
+const perk = computed(() => (perkId ? resources.perks.display(perkId) : null))
 </script>
 
 <style scoped>

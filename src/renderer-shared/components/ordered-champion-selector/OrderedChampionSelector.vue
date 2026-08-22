@@ -1,7 +1,8 @@
 <template>
   <DragDropProvider :modifiers="dragModifiers" @drag-end="handleDragEnd">
     <div
-      class="flex h-[min(56vh,26rem)] min-h-72 min-w-0 flex-col overflow-hidden"
+      class="flex min-w-0 flex-col overflow-hidden"
+      :class="props.fillAvailableHeight ? 'h-full min-h-0' : 'h-[min(56vh,26rem)] min-h-72'"
       :aria-disabled="disabled"
     >
       <div
@@ -191,11 +192,13 @@ const props = withDefaults(
     champions: OrderedChampionOption[]
     loading?: boolean
     disabled?: boolean
+    fillAvailableHeight?: boolean
     matchChampion?: OrderedChampionMatcher
   }>(),
   {
     loading: false,
     disabled: false,
+    fillAvailableHeight: false,
     matchChampion: undefined
   }
 )

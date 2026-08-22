@@ -1,6 +1,8 @@
 #ifndef LEAGUE_AKARI_NATIVE_TOOLS_H
 #define LEAGUE_AKARI_NATIVE_TOOLS_H
 
+#include <algorithm>
+#include <cstring>
 #include <iostream>
 #include <napi.h>
 #include <shlobj.h>
@@ -32,6 +34,7 @@ bool IsProcessForeground(DWORD processID);
 bool TerminateProcessByID(DWORD processID);
 
 Napi::Value FixWindowMethodA(const Napi::CallbackInfo& info);
+Napi::Boolean AnchorWindowToWorkArea(const Napi::CallbackInfo& info);
 
 Napi::String GetCommandLine1(const Napi::CallbackInfo& info);
 Napi::Array GetPidsByName(const Napi::CallbackInfo& info);

@@ -1,3 +1,4 @@
+import { OpggRenderer } from '@opgg-window/shards/opgg'
 import { createManager } from '@renderer-shared/shards'
 import { AkariApiRenderer } from '@renderer-shared/shards/akari-api'
 import { AkariNavigationRenderer } from '@renderer-shared/shards/akari-navigation'
@@ -60,6 +61,7 @@ manager.use(LoggerRenderer)
 manager.use(MainWindowUiRenderer)
 manager.use(PlayerTabsRenderer)
 manager.use(OngoingGameRenderer)
+manager.use(OpggRenderer, { enableWatcher: false })
 manager.use(PiniaMobxUtilsRenderer)
 manager.use(RendererDebugRenderer)
 manager.use(RespawnTimerRenderer)

@@ -12,6 +12,11 @@ export async function syncOpggSettings(context: OpggRendererContext) {
   await context.settingUtils.savedPropVue(
     OPGG_RENDERER_NAMESPACE,
     store.frontendSettings,
+    'autoApplyItemsMode'
+  )
+  await context.settingUtils.savedPropVue(
+    OPGG_RENDERER_NAMESPACE,
+    store.frontendSettings,
     'autoApplyRunes'
   )
   await context.settingUtils.savedPropVue(

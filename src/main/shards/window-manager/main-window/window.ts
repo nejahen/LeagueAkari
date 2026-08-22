@@ -59,6 +59,10 @@ export class AkariMainWindow extends BaseAkariWindow<MainWindowState, MainWindow
       (ready) => {
         if (ready) {
           this.showOrRestore()
+
+          // The first ShowWindow call of an elevated Windows process can be consumed by
+          // the launcher startup state. Recheck the native window on the next event-loop turn.
+          setImmediate(() => this.showOrRestore())
         }
       }
     )

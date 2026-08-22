@@ -35,7 +35,7 @@ const currentPage = computed(() => {
       return 'lounge'
 
     case 'ChampSelect':
-      if (lcs.champSelect.session && lcs.champSelect.session.isSpectating) {
+      if (!lcs.champSelect.session || lcs.champSelect.session.isSpectating) {
         return 'placeholder'
       }
 

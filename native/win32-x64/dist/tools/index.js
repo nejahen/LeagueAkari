@@ -13,6 +13,9 @@ class AkariNativeTools {
     fixWindowMethodA(clientZoom, config) {
         return addon.get().fixWindowMethodA(clientZoom, config);
     }
+    anchorWindowToWorkArea(nativeHandle, corner) {
+        return addon.get().anchorWindowToWorkArea(nativeHandle, corner);
+    }
     isElevated() {
         return addon.get().isElevated();
     }

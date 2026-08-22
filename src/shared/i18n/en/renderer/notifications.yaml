@@ -1,8 +1,8 @@
 notifications:
   updateModal:
-    newVersion: New Version
-    versionFeatures: Version Features
-    releasePage: Release Page
+    newVersion: New Upstream Version
+    versionFeatures: Upstream Release Notes
+    releasePage: Open Upstream Releases
     startUpdate: Start Update
     downloading: Downloading {{progress}}%
     cancelUpdate: Cancel Update
@@ -21,9 +21,9 @@ notifications:
       title: Native input initialization failed
       content: Shortcuts and simulated in-game input have been disabled. Check whether security software blocked or locked the component, then restart $t(common:appName). See the logs for details.
     newReleaseHints:
-      title: New Version Available
-      content: New version {{version}} is available
-      takeALook: Take a Look
+      title: New Upstream Version Available
+      content: LeagueAkari {{version}} has been released upstream. This is a reminder only and will not download or replace the customized build.
+      takeALook: View Release Notes
       dismiss: Dismiss
     liveStreamingHints:
       dismiss: Dismiss

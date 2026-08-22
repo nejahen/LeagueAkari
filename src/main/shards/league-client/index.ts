@@ -3,12 +3,19 @@ import { AKARI_PROXY_REQUEST_ID_HEADER } from '@shared/akari-protocol/proxy-requ
 import { IAkariShardInitDispose, Shard } from '@shared/akari-shard'
 import { SUBSCRIBED_LCU_ENDPOINTS } from '@shared/constants/subscribed-lcu-endpoints'
 import { LeagueClientHttpApiAxiosHelper } from '@shared/http-api-axios-helper/league-client'
+import type {
+  InstalledItemSetFileSummary,
+  LocalItemSetFileSummary,
+  LocalItemSetScanResult
+} from '@shared/shards/league-client'
 import { UxCommandLine } from '@shared/shards/league-client-ux'
 import { SummonerInfo } from '@shared/types/league-client/summoner'
 import { RadixEventEmitter } from '@shared/utils/event-emitter'
+import { sanitizeItemSetForDisk } from '@shared/utils/item-set-item-validation'
 import { sleep } from '@shared/utils/sleep'
 import axios, { AxiosInstance, AxiosRequestConfig, isAxiosError } from 'axios'
 import { AxiosRetry } from 'axios-retry'
+import { shell } from 'electron'
 import { compareShallow } from 'mobx'
 import fs from 'node:fs'
 import { ClientRequestArgs } from 'node:http'
@@ -31,6 +38,12 @@ import {
   type LeagueClientMainContext
 } from './context'
 import { LeagueClientIpcHandlers } from './ipc-handlers'
+import {
+  isLocalItemSetFileName,
+  isManagedItemSetFileName,
+  parseLocalItemSetFile,
+  parseManagedItemSetFile
+} from './item-set-files'
 import { LeagueClientData } from './lc-state'
 import { LeagueClientSettings, LeagueClientState } from './state'
 
@@ -49,8 +62,6 @@ export class LeagueClientMain implements IAkariShardInitDispose {
   static CONNECT_TO_LC_RETRY_INTERVAL = 2000
   static HTTP_PING_URL = '/riotclient/auth-token'
   static REQUEST_TIMEOUT_MS = 17500
-  static FIXED_ITEM_SET_PREFIX = 'akari1'
-
   static PROCESS_NAME = 'LeagueClient.exe'
 
   public readonly settings = new LeagueClientSettings()
@@ -581,16 +592,145 @@ export class LeagueClientMain implements IAkariShardInitDispose {
     return res
   }
 
+  private async _getItemSetTargetPath() {
+    const { data: installDir } = await this.http.get('/data-store/v1/install-dir')
+
+    if (this.state.auth?.region === 'TENCENT') {
+      return path.join(installDir, '..', 'Game', 'Config', 'Global', 'Recommended')
+    }
+
+    return path.join(installDir, 'Config', 'Global', 'Recommended')
+  }
+
+  private _listItemSetFilesAtPath(targetPath: string) {
+    if (!fs.existsSync(targetPath)) {
+      return []
+    }
+
+    if (!fs.statSync(targetPath).isDirectory()) {
+      throw new Error(`The path ${targetPath} is not a directory`)
+    }
+
+    const summaries: InstalledItemSetFileSummary[] = []
+    for (const entry of fs.readdirSync(targetPath, { withFileTypes: true })) {
+      if (!entry.isFile()) {
+        continue
+      }
+
+      const filePath = path.join(targetPath, entry.name)
+      try {
+        const summary = parseManagedItemSetFile(
+          entry.name,
+          fs.readFileSync(filePath, 'utf-8'),
+          fs.statSync(filePath).mtimeMs
+        )
+        if (summary) {
+          summaries.push(summary)
+        }
+      } catch (error) {
+        this._logger.warn(`Failed to inspect item set file: ${filePath}`, error)
+      }
+    }
+
+    return summaries.toSorted((left, right) => right.modifiedAt - left.modifiedAt)
+  }
+
+  private _listLocalItemSetFilesAtPath(targetPath: string) {
+    if (!fs.existsSync(targetPath)) {
+      return []
+    }
+
+    if (!fs.statSync(targetPath).isDirectory()) {
+      throw new Error(`The path ${targetPath} is not a directory`)
+    }
+
+    const summaries: LocalItemSetFileSummary[] = []
+    for (const entry of fs.readdirSync(targetPath, { withFileTypes: true })) {
+      if (!entry.isFile() || !isLocalItemSetFileName(entry.name)) {
+        continue
+      }
+
+      const filePath = path.join(targetPath, entry.name)
+      try {
+        const stat = fs.statSync(filePath)
+        const summary = parseLocalItemSetFile(
+          entry.name,
+          fs.readFileSync(filePath, 'utf-8'),
+          stat.mtimeMs
+        )
+        if (summary) {
+          summaries.push(summary)
+        }
+      } catch (error) {
+        this._logger.warn(`Failed to inspect local item set file: ${filePath}`, error)
+      }
+    }
+
+    return summaries.toSorted((left, right) => right.modifiedAt - left.modifiedAt)
+  }
+
+  async listItemSetFiles(championId: number | null = null) {
+    if (championId !== null && (!Number.isInteger(championId) || championId <= 0)) {
+      throw new Error('Invalid champion ID')
+    }
+
+    try {
+      const targetPath = await this._getItemSetTargetPath()
+      const files = this._listItemSetFilesAtPath(targetPath)
+      return championId === null
+        ? files
+        : files.filter((summary) => summary.championId === championId)
+    } catch (error) {
+      this._logger.error(`Failed to inspect local item set files`, error)
+      throw error
+    }
+  }
+
+  async listLocalItemSetFiles(): Promise<LocalItemSetScanResult> {
+    try {
+      const targetPath = await this._getItemSetTargetPath()
+      return {
+        targetPath,
+        files: this._listLocalItemSetFilesAtPath(targetPath)
+      }
+    } catch (error) {
+      this._logger.error(`Failed to inspect importable local item set files`, error)
+      throw error
+    }
+  }
+
+  async deleteItemSetFiles(championId: number | null, fileNames: string[]) {
+    if (championId !== null && (!Number.isInteger(championId) || championId <= 0)) {
+      throw new Error('Invalid champion ID')
+    }
+
+    try {
+      const targetPath = await this._getItemSetTargetPath()
+      const requested = new Set(fileNames)
+      const allowed = this._listItemSetFilesAtPath(targetPath).filter(
+        (summary) =>
+          (championId === null || summary.championId === championId) &&
+          requested.has(summary.fileName)
+      )
+      const deleted: string[] = []
+
+      for (const summary of allowed) {
+        const filePath = path.join(targetPath, summary.fileName)
+        await shell.trashItem(filePath)
+        deleted.push(summary.fileName)
+        this._logger.info(`Moved item set file to Recycle Bin: ${filePath}`)
+      }
+
+      return deleted
+    } catch (error) {
+      this._logger.error(`Failed to delete local item set files`, error)
+      throw error
+    }
+  }
+
   async writeItemSetsToDisk(itemSets: any[] | null, clearPrevious = true) {
     try {
-      const { data: installDir } = await this.http.get('/data-store/v1/install-dir')
-
-      let targetPath: string
-      if (this.state.auth?.region === 'TENCENT') {
-        targetPath = path.join(installDir, '..', 'Game', 'Config', 'Global', 'Recommended')
-      } else {
-        targetPath = path.join(installDir, 'Config', 'Global', 'Recommended')
-      }
+      const targetPath = await this._getItemSetTargetPath()
 
       if (fs.existsSync(targetPath)) {
         if (!fs.statSync(targetPath).isDirectory()) {
@@ -603,9 +743,7 @@ export class LeagueClientMain implements IAkariShardInitDispose {
       // 清空之前的文件, 这些文件以 `akari1` 开头
       if (clearPrevious) {
         const files = fs.readdirSync(targetPath)
-        const akariFiles = files.filter((file) =>
-          file.startsWith(LeagueClientMain.FIXED_ITEM_SET_PREFIX)
-        )
+        const akariFiles = files.filter(isManagedItemSetFileName)
 
         for (const file of akariFiles) {
           fs.unlinkSync(path.join(targetPath, file))
@@ -616,13 +754,34 @@ export class LeagueClientMain implements IAkariShardInitDispose {
         return
       }
 
+      const itemCatalog = this.data.gameData.items
+      const canValidateItemSets = Object.keys(itemCatalog).length > 0
+
       for (const itemSet of itemSets) {
-        const fileName = `${itemSet.uid}.json`
+        let itemSetToWrite = itemSet
+
+        if (canValidateItemSets) {
+          const sanitized = sanitizeItemSetForDisk(itemSet, itemCatalog)
+          itemSetToWrite = sanitized.itemSet
+
+          if (sanitized.removedItemIds.length) {
+            this._logger.warn(
+              `Ignored unavailable item IDs for ${itemSet.uid}: ${sanitized.removedItemIds.join(', ')}`
+            )
+          }
+        }
+
+        if (!itemSetToWrite) {
+          this._logger.warn(`Skip item set without available items: ${itemSet.uid}`)
+          continue
+        }
+
+        const fileName = `${itemSetToWrite.uid}.json`
         const filePath = path.join(targetPath, fileName)
 
         this._logger.info(`Write item set to disk: ${filePath}`)
 
-        fs.writeFileSync(filePath, JSON.stringify(itemSet), { encoding: 'utf-8' })
+        fs.writeFileSync(filePath, JSON.stringify(itemSetToWrite), { encoding: 'utf-8' })
       }
     } catch (error) {
       this._logger.error(`Failed to write item set to local file`, error)

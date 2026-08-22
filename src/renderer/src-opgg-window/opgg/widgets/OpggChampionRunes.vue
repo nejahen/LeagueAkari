@@ -1,6 +1,6 @@
 <template>
   <div
-    class="mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
+    class="opgg-data-card mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
     v-if="champion && champion.data.runes && champion.data.runes.length"
   >
     <div class="mb-2 flex items-center justify-between text-[13px] font-bold">
@@ -65,13 +65,7 @@
           >
             {{ t('opgg.champion.customLoadouts.defaultShort') }}
           </NCheckbox>
-          <NButton
-            @click="setRunes(r, { championId: champion.data.summary.id, position: position })"
-            size="tiny"
-            type="primary"
-            :disabled="!lcs.isConnected"
-            secondary
-          >
+          <NButton @click="handleApplyRunes(r)" size="tiny" type="primary" secondary>
             {{ t('opgg.champion.apply') }}
           </NButton>
         </div>
@@ -83,7 +77,6 @@
 <script setup lang="ts">
 import PerkDisplay from '@renderer-shared/components/widgets/PerkDisplay.vue'
 import PerkstyleDisplay from '@renderer-shared/components/widgets/PerkstyleDisplay.vue'
-import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
 import type { ChampionRunesConfig } from '@shared/shards/auto-champ-config'
 import type { OpggChampionBuildResponse } from '@shared/types/opgg'
 import { useTranslation } from 'i18next-vue'
@@ -96,12 +89,11 @@ import { useLoadout } from '../utils/loadout'
 
 type OpggRunes = NonNullable<OpggChampionBuildResponse['data']['runes']>[number]
 
-const { champion, championId, position } = useOpgg()
+const { champion, championId, mode, position } = useOpgg()
 const { setRunes } = useLoadout()
-const { setRecommendedRunes, isRecommendedRunes } = useChampionLoadoutProfile(championId)
+const { setRecommendedRunes, isRecommendedRunes } = useChampionLoadoutProfile(championId, mode)
 const { t } = useTranslation()
 const message = useMessage()
-const lcs = useLeagueClientStore()
 
 const isRunesExpanded = ref(false)
 
@@ -113,10 +105,21 @@ const toRunesConfig = (runes: OpggRunes): ChampionRunesConfig => ({
 
 const handleDefaultRunes = async (runes: OpggRunes, checked: boolean) => {
   try {
-    await setRecommendedRunes(checked ? toRunesConfig(runes) : null)
+    const saved = await setRecommendedRunes(checked ? toRunesConfig(runes) : null)
+    if (saved) {
+      message.success(
+        checked
+          ? t('opgg.champion.customLoadouts.defaultRunesSaved')
+          : t('opgg.champion.customLoadouts.defaultRunesCleared')
+      )
+    }
   } catch (error) {
     message.error((error as Error).message)
   }
+}
+
+const handleApplyRunes = (runes: OpggRunes) => {
+  return setRunes(runes, { championId: champion.value!.data.summary.id, position: position.value })
 }
 
 watchEffect(() => {

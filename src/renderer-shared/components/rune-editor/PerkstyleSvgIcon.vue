@@ -1,6 +1,6 @@
 <template>
   <NPopover
-    v-if="lcs.isConnected && perkstyleId && lcs.gameData.perkstyles.styles[perkstyleId]"
+    v-if="perkstyleId && lcs.gameData.perkstyles.styles[perkstyleId]"
     :delay="500"
     :keep-alive-on-hover="false"
   >
@@ -15,7 +15,7 @@
             width: `${size}px`,
             height: `${size}px`,
             'mask-size': `${size - 6}px`,
-            'mask-image': `url(akari://league-client${getIconPath(perkstyleId)})`
+            'mask-image': getMaskImage(perkstyleId)
           }"
           class="perkstyle-icon"
           :class="{
@@ -31,7 +31,7 @@
           width: `24px`,
           height: `24px`,
           'mask-size': `18px`,
-          'mask-image': `url(akari://league-client${getIconPath(perkstyleId)})`
+          'mask-image': getMaskImage(perkstyleId)
         }"
         class="perkstyle-icon"
         :class="{
@@ -59,6 +59,7 @@
 </template>
 
 <script setup lang="ts">
+import { useAkariResourceProvider } from '@renderer-shared/providers/akari-resource'
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
 import { NPopover } from 'naive-ui'
 
@@ -73,9 +74,20 @@ const emits = defineEmits<{
 }>()
 
 const lcs = useLeagueClientStore()
+const resources = useAkariResourceProvider()
 
 const getIconPath = (perkstyleId: number) => {
   return lcs.gameData.perkstyles.styles[perkstyleId]?.assetMap.svg_icon
+}
+
+const getIconUrl = (perkstyleId: number) => {
+  const path = getIconPath(perkstyleId)
+  return path ? resources.assets.resolve(path) : null
+}
+
+const getMaskImage = (perkstyleId: number) => {
+  const url = getIconUrl(perkstyleId)
+  return url ? `url("${url}")` : undefined
 }
 
 const getSvgClass = (perkstyleId: number) => {

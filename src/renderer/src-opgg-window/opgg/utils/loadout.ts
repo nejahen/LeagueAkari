@@ -10,6 +10,7 @@ import {
   normalizeChampionItemBuild
 } from '@shared/shards/auto-champ-config'
 import type { OpggChampionBuildResponse } from '@shared/types/opgg'
+import { getItemSetModeUidSuffix, resolveItemSetMapScope } from '@shared/utils/item-set-map-scope'
 import { useTranslation } from 'i18next-vue'
 import { useMessage } from 'naive-ui'
 
@@ -31,6 +32,52 @@ interface ItemSetPayload {
   preferredItemSlots: Array<{ itemId: string; preferredItemSlot: number }>
 }
 
+export interface OpggLaterItemGroup {
+  kind: 'prism' | 'core' | 'last'
+  items: number[]
+  index?: number
+  pickRate?: number
+}
+
+export function getOpggLaterItemGroups(champion: OpggChampionBuildResponse): OpggLaterItemGroup[] {
+  const excludedItemIds = new Set(
+    [...(champion.data.starter_items ?? []), ...(champion.data.boots ?? [])].flatMap(
+      (group) => group.ids
+    )
+  )
+  const withoutStarterItemsAndBoots = (itemIds: number[]) =>
+    itemIds.filter((itemId) => !excludedItemIds.has(itemId))
+  const groups: OpggLaterItemGroup[] = []
+
+  const prismItems = withoutStarterItemsAndBoots(
+    (champion.data.prism_items ?? []).flatMap((group) => group.ids)
+  )
+  if (prismItems.length) {
+    groups.push({ kind: 'prism', items: prismItems })
+  }
+
+  champion.data.core_items?.slice(0, 4).forEach((group, index) => {
+    const items = withoutStarterItemsAndBoots(group.ids)
+    if (items.length) {
+      groups.push({
+        kind: 'core',
+        items,
+        index: index + 1,
+        pickRate: group.pick_rate
+      })
+    }
+  })
+
+  const lastItems = withoutStarterItemsAndBoots(
+    (champion.data.last_items ?? []).flatMap((group) => group.ids)
+  )
+  if (lastItems.length) {
+    groups.push({ kind: 'last', items: lastItems })
+  }
+
+  return groups
+}
+
 export function useLoadout() {
   const lc = useInstance(LeagueClientRenderer)
   const log = useInstance(LoggerRenderer)
@@ -44,6 +91,16 @@ export function useLoadout() {
 
   // 更新召唤师技能，会考虑到闪现位置的偏好
   const setSummonerSpells = async (ids: number[], flashPosition: 'auto' | 'd' | 'f') => {
+    if (!lcs.isConnected) {
+      message.warning(t('opgg.view.clientNotConnected'))
+      return false
+    }
+
+    if (lcs.gameflow.phase !== 'ChampSelect') {
+      message.warning(t('opgg.view.champSelectRequired'))
+      return false
+    }
+
     try {
       const selection = (await lc.api.champSelect.getMySelections()).data
 
@@ -91,9 +148,11 @@ export function useLoadout() {
             log.warn(componentName, 'Failed to send summoner spells message', error)
           })
       }
+      return true
     } catch (error) {
       log.warn(componentName, '	set summoner spells failed', error)
       message.warning(t('opgg.view.setSpellsFailedMessage', { reason: (error as any).message }))
+      return false
     }
   }
 
@@ -109,6 +168,11 @@ export function useLoadout() {
   }
 
   const setRunesPage = async (runes: ChampionRunesConfig, meta: { pageName: string }) => {
+    if (!lcs.isConnected) {
+      message.warning(t('opgg.view.clientNotConnected'))
+      return false
+    }
+
     try {
       const inventory = (await lc.api.perks.getPerkInventory()).data
       let newRunePageAdded = false
@@ -167,9 +231,11 @@ export function useLoadout() {
             log.warn(componentName, 'Failed to send runes message', error)
           })
       }
+      return true
     } catch (error) {
       log.warn(componentName, 'set runes failed', error)
       message.warning(t('opgg.view.setRunesFailedMessage', { reason: (error as any).message }))
+      return false
     }
   }
 
@@ -257,11 +323,25 @@ export function useLoadout() {
     return name
   }
 
-  const writeItemSetToDisk = async (itemSet: ItemSetPayload, chatName: string) => {
-    await lc.writeItemSetsToDisk([itemSet])
-    message.success(t('opgg.champion.writtenToDisk'))
+  const writeItemSetToDisk = async (
+    itemSet: ItemSetPayload,
+    chatName: string,
+    clearPrevious = true,
+    notify = true
+  ) => {
+    if (!lcs.isConnected) {
+      if (notify) {
+        message.warning(t('opgg.view.clientNotConnected'))
+      }
+      return false
+    }
 
-    if (lcs.chat.conversations.championSelect) {
+    await lc.writeItemSetsToDisk([itemSet], clearPrevious)
+    if (notify) {
+      message.success(t('opgg.champion.writtenToDisk'))
+    }
+
+    if (notify && lcs.chat.conversations.championSelect) {
       lc.api.chat
         .chatSend(
           lcs.chat.conversations.championSelect.id,
@@ -272,6 +352,7 @@ export function useLoadout() {
           log.warn(componentName, 'Failed to send item sets message', error)
         })
     }
+    return true
   }
 
   const writeItemSets = async (
@@ -284,7 +365,6 @@ export function useLoadout() {
     }
   ) => {
     try {
-      const itemGroups: Array<{ title: string; items: number[] }> = []
       const championId = champion.data.summary.id
 
       const newUid = toItemSetsUid({
@@ -296,60 +376,30 @@ export function useLoadout() {
         version: champion.meta.version
       })
 
-      if (champion.data.starter_items && champion.data.starter_items.length) {
-        champion.data.starter_items.slice(0, 3).forEach((s: any, i: number) => {
-          itemGroups.push({
-            title: t('opgg.champion.starterItem', {
-              index: i + 1,
-              pickRate: (s.pick_rate * 100).toFixed(2)
-            }),
-            items: s.ids
-          })
-        })
-      }
+      const itemGroups = getOpggLaterItemGroups(champion).map((group) => {
+        if (group.kind === 'prism') {
+          return {
+            title: t('opgg.champion.prismItemsDesc'),
+            items: group.items
+          }
+        }
 
-      if (champion.data.boots && champion.data.boots.length) {
-        itemGroups.push({
-          title: t('opgg.champion.bootsDesc'),
-          items: champion.data.boots.reduce((acc: number[], cur: any) => {
-            acc.push(...cur.ids)
-            return acc
-          }, [])
-        })
-      }
-
-      // @ts-ignore
-      if (champion.data?.prism_items && champion.data?.prism_items.length) {
-        itemGroups.push({
-          title: t('opgg.champion.prismItemsDesc'),
-          items: champion.data?.prism_items.reduce((acc: number[], cur: any) => {
-            acc.push(...cur.ids)
-            return acc
-          }, [])
-        })
-      }
-
-      if (champion.data.core_items && champion.data.core_items.length) {
-        champion.data.core_items.slice(0, 4).forEach((s: any, i: number) => {
-          itemGroups.push({
+        if (group.kind === 'core') {
+          return {
             title: t('opgg.champion.coreItem', {
-              index: i + 1,
-              pickRate: (s.pick_rate * 100).toFixed(2)
+              index: group.index,
+              pickRate: ((group.pickRate ?? 0) * 100).toFixed(2)
             }),
-            items: s.ids
-          })
-        })
-      }
+            items: group.items
+          }
+        }
 
-      if (champion.data.last_items && champion.data.last_items.length) {
-        itemGroups.push({
+        return {
           title: t('opgg.champion.itemsDesc'),
-          items: champion.data.last_items.reduce((acc: number[], cur: any) => {
-            acc.push(...cur.ids)
-            return acc
-          }, [])
-        })
-      }
+          items: group.items
+        }
+      })
+      const mapScope = resolveItemSetMapScope(meta.mode)
 
       await writeItemSetToDisk(
         {
@@ -361,7 +411,7 @@ export function useLoadout() {
           }),
           sortrank: 0,
           type: 'global',
-          map: 'any',
+          map: mapScope.map,
           mode: 'any',
           blocks: itemGroups.map((g) => ({
             type: g.title,
@@ -371,7 +421,7 @@ export function useLoadout() {
             }))
           })),
           associatedChampions: [],
-          associatedMaps: [],
+          associatedMaps: mapScope.associatedMaps,
           preferredItemSlots: []
         },
         getItemSetsChatName({
@@ -392,7 +442,15 @@ export function useLoadout() {
 
   const writeConfiguredItemSet = async (
     items: ChampionItemBuildConfig,
-    meta: { championId: number; id: string; name: string }
+    meta: {
+      championId: number
+      id: string
+      name: string
+      scope?: 'custom' | 'global'
+      gameMode?: string
+      silent?: boolean
+      replaceManagedItemSets?: boolean
+    }
   ) => {
     try {
       const normalizedItems = normalizeChampionItemBuild(items)
@@ -419,27 +477,32 @@ export function useLoadout() {
       }
 
       if (!blocks.length) {
-        return
+        return false
       }
 
       const championName = lcs.gameData.championName(meta.championId)
-      const title = `[Akari] ${championName} - ${meta.name}`
+      const gameModeName = meta.gameMode ? t(`opgg.filters.modes.${meta.gameMode}`) : null
+      const title = `[Akari] ${championName} - ${meta.name}${gameModeName ? ` - ${gameModeName}` : ''}`
       const safeId = meta.id.replace(/[^a-zA-Z0-9_-]/g, '_')
+      const modeSuffix = getItemSetModeUidSuffix(meta.gameMode)
+      const mapScope = resolveItemSetMapScope(meta.gameMode)
 
-      await writeItemSetToDisk(
+      return await writeItemSetToDisk(
         {
-          uid: `akari1-custom-${meta.championId}-${safeId}`,
+          uid: `akari1-${meta.scope ?? 'custom'}-${meta.championId}-${safeId}${modeSuffix ? `-${modeSuffix}` : ''}`,
           title,
           sortrank: 0,
           type: 'global',
-          map: 'any',
+          map: mapScope.map,
           mode: 'any',
           blocks,
           associatedChampions: [meta.championId],
-          associatedMaps: [],
+          associatedMaps: mapScope.associatedMaps,
           preferredItemSlots: []
         },
-        title
+        title,
+        meta.replaceManagedItemSets ?? false,
+        !meta.silent
       )
     } catch (error) {
       log.warn(componentName, 'write configured item set failed', error)
@@ -448,6 +511,21 @@ export function useLoadout() {
           error: (error as any).message
         })
       )
+      return false
+    }
+  }
+
+  const clearItemSets = async () => {
+    if (!lcs.isConnected) {
+      return false
+    }
+
+    try {
+      await lc.writeItemSetsToDisk(null)
+      return true
+    } catch (error) {
+      log.warn(componentName, 'clear item sets failed', error)
+      return false
     }
   }
 
@@ -456,16 +534,11 @@ export function useLoadout() {
     setRunes,
     setConfiguredRunes,
     writeItemSets,
-    writeConfiguredItemSet
+    writeConfiguredItemSet,
+    clearItemSets
   }
 }
 
 export function hasItemsSets(champion: OpggChampionBuildResponse) {
-  return (
-    (champion.data.starter_items && champion.data.starter_items.length) ||
-    (champion.data.boots && champion.data.boots.length) ||
-    (champion.data.prism_items && champion.data.prism_items.length) ||
-    (champion.data.core_items && champion.data.core_items.length) ||
-    (champion.data.last_items && champion.data.last_items.length)
-  )
+  return getOpggLaterItemGroups(champion).length > 0
 }

@@ -1,0 +1,184 @@
+itemLoadouts:
+  eyebrow: 本地装备方案管理
+  title: 装备方案库
+  description: 读取英雄联盟本地出装文件，并按英雄与游戏模式管理装备方案
+  clientConnected: 客户端已连接
+  clientDisconnected: 客户端未连接
+  systemFiles: 已生成的装备文件
+  importLocal: 读取游戏出装文件
+  addPreset: 新建方案
+  library: 方案库
+  presetCount: 共 {{count}} 个
+  searchPreset: 搜索方案
+  hasDefault: 有默认
+  assignmentCount: '{{count}} 个应用位置'
+  installedCount: '{{count}} 个英雄已写入'
+  noSearchResult: 没有匹配的方案
+  empty: 还没有自定义装备方案
+  createFirst: 创建第一个方案
+  syncHint: 修改核心装或备选装后，所有英雄与模式关联会同步使用新内容
+  editItems: 编辑装备
+  deletePreset: 删除方案
+  confirmDelete: 确认删除
+  cancel: 取消
+  deleteConfirm: 将删除此方案、{{assignments}} 个英雄模式关联，并回收 {{files}} 个英雄的已生成文件。是否继续？
+  coreItems: 核心装备
+  situationalItems: 备选装备
+  noSituationalItems: 暂无备选装备
+  assignments: 英雄与模式
+  assignmentsHint: 大乱斗同时覆盖普通大乱斗与海克斯大乱斗
+  selectChampions: 选择一个或多个英雄
+  selectModes: 选择模式
+  makeDefault: 同时设为自动应用默认
+  makeDefaultShort: 默认
+  addAssignments: 添加应用位置
+  written: 已写入客户端
+  removeAssignment: 移除此应用位置
+  noAssignments: 尚未关联英雄和模式
+  writeNow: 立即写入客户端
+  writeHint: 选择英雄后生成可在游戏商店中读取的装备文件
+  selectWriteChampions: 选择要写入的英雄
+  selectWriteModes: 选择写入的游戏模式
+  writeButton: 写入 {{count}} 个英雄
+  writeFileNote: 召唤师峡谷与大乱斗会生成不同地图文件。写入不会改变自动默认设置
+  noSelectionTitle: 选择或创建一个装备方案
+  noSelectionDescription: 每套方案可以关联多个英雄和模式，也可以随时修改、删除或立即写入客户端
+  saved: 装备方案已保存
+  saveFailed: 保存失败：{{reason}}
+  syncNeedsClient: 方案数据已更新。客户端未连接，已生成文件暂未同步
+  syncedFiles: 已同步更新 {{count}} 个英雄的装备文件
+  assignmentsAdded: 应用位置已添加
+  writeFailed: 没有成功写入装备文件
+  writtenCount: 已写入 {{count}} 个英雄与模式装备文件
+  deleteNeedsClient: 此方案有已生成文件，请连接客户端后再删除，以便同时回收文件
+  deleted: 方案已删除，{{count}} 个装备文件已移入回收站
+  deleteFailed: 删除失败：{{reason}}
+  championPicker:
+    assignmentTitle: 选择要关联的英雄
+    writeTitle: 选择要写入装备文件的英雄
+    search: 搜索英雄名称、别名或 ID
+    selectedOnly: 仅看已选择
+    selected: 已选英雄
+    selectedCount: 已选择 {{count}} 个
+    clear: 清空
+    remove: 移除 {{name}}
+    emptySelected: 点击下方英雄头像进行选择
+    allChampions: 英雄列表
+    visibleCount: 当前显示 {{count}} 个
+    noMatching: 没有符合筛选条件的英雄
+    connectForChampions: 连接英雄联盟客户端后读取英雄列表
+    confirm: 确认选择
+    roles:
+      all: 全部
+      fighter: 战士
+      tank: 坦克
+      mage: 法师
+      assassin: 刺客
+      marksman: 射手
+      support: 辅助
+  visual:
+    itemsTitle: 装备图标与顺序
+    dragHint: 按住装备图标拖动，可排序或在核心装与备选装之间移动
+    saveItems: 保存装备调整
+    resetItems: 撤销调整
+    coreRequired: 核心装备至少保留一件，保存前请从备选装拖入核心装或打开编辑器添加
+    itemsSaved: 装备顺序与分组已保存
+    itemCount: '{{count}} 件'
+    coreHint: 从左到右表示购买顺序
+    situationalHint: 根据对局情况选择
+    emptyCore: 将装备拖到这里作为核心装备
+    emptySituational: 将装备拖到这里作为备选装备
+    removeItem: 移除装备 {{id}}
+    noChampionsForMode: 此模式尚未关联英雄
+  localEditor:
+    addTitle: 新建本地装备方案
+    editTitle: 编辑本地装备方案
+    name: 方案名称
+    namePlaceholder: 输入本地方案名称
+    defaultName: 本地装备方案 {{index}}
+    nameRequired: 请输入方案名称
+    nameDuplicate: 已存在同名方案
+    localItemPool: 客户端装备
+    localItemPoolHint: 装备列表来自当前英雄联盟客户端
+    categories: 装备分类
+    categoryHint: 可同时勾选多个
+    clearFilters: 清除
+    visibleItemCount: 显示 {{count}} 件
+    searchItems: 搜索装备名称或 ID
+    dragOrClickHint: 可拖到下方分组，也可点击加入当前分组
+    price: '{{price}} 金币'
+    free: 免费
+    addItemTo: 将 {{item}} 加入{{target}}
+    noMatchingItems: 没有匹配的装备
+    connectForItems: 连接英雄联盟客户端后读取装备列表
+    selectedItems: 已选装备
+    save: 保存本地方案
+    sort:
+      priceAsc: 金币从低到高
+      priceDesc: 金币从高到低
+      name: 按名称排序
+    category:
+      attackDamage: 攻击力
+      criticalStrike: 暴击
+      attackSpeed: 攻击速度
+      armorPenetration: 护甲穿透
+      abilityPower: 法术强度
+      magicPenetration: 法术穿透
+      health: 生命值与回复
+      armor: 护甲
+      magicResist: 魔法抗性
+      abilityHaste: 技能急速
+      movementSpeed: 移动速度
+      lifeSteal: 生命偷取与吸血
+  localImport:
+    title: 导入本地装备方案
+    description: 从游戏目录中的英雄推荐装备 JSON 文件复制方案
+    search: 搜索文件、方案或区块
+    refresh: 重新扫描
+    sourceDirectory: 来源目录
+    scanning: 正在扫描本地装备文件
+    files: 本地文件
+    fileCount: 共 {{count}} 个
+    sourceGenerated: 本软件生成
+    sourceLocal: 游戏本地文件
+    blockCount: '{{count}} 个区块'
+    invalidJson: JSON 文件无法读取
+    noValidBlocks: 没有可导入的装备区块
+    noSearchResult: 没有匹配的本地文件
+    noFiles: 当前目录没有装备 JSON 文件
+    selectionHint: 每个区块可能是一套独立路线。请选择一个核心区块，备选区块仅在需要合并时勾选。
+    itemCount: '{{count}} 件装备'
+    selectedCore: 核心区块
+    setAsCore: 设为核心
+    addAsSituational: 加入备选
+    emptyBlock: 此区块没有有效装备
+    selectFile: 选择左侧文件以查看装备区块
+    copyNote: 导入只复制内容，原文件保持不变
+    importAndEdit: 导入并编辑
+    connectClient: 请先连接英雄联盟客户端，以定位本地装备目录
+    scanFailed: 扫描失败：{{reason}}
+    allChampions: 所有英雄
+    championCount: '{{count}} 个英雄'
+    allMaps: 所有地图
+  installed:
+    manage: 管理已生成装备
+    title: 当前英雄的已生成装备方案
+    description: 仅显示本软件为当前英雄创建的装备文件。游戏原有方案和其他工具的文件不会列出
+    allTitle: 本软件已生成的装备文件
+    allDescription: 显示本软件为全部英雄创建的装备文件。游戏原有方案和其他工具的文件不会列出，删除的文件会移入 Windows 回收站
+    refresh: 刷新
+    selectAll: 全选
+    count: 共 {{count}} 个，已选 {{selected}} 个
+    unreadable: 文件内容无法解析，仍可删除
+    empty: 当前英雄没有由本软件生成的装备方案
+    close: 关闭
+    delete: 移至回收站
+    deleteSelected: 删除所选（{{count}}）
+    deleteConfirm: 将所选 {{count}} 个装备方案移至回收站吗？
+    deleted: 已将 {{count}} 个装备方案移至回收站
+    loadFailed: 读取装备方案失败：{{reason}}
+    deleteFailed: 删除装备方案失败：{{reason}}
+  modes:
+    ranked: 召唤师峡谷（排位）
+    aram: 大乱斗与海克斯大乱斗
+    urf: 无限火力

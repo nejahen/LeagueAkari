@@ -615,18 +615,16 @@ export abstract class BaseAkariWindow<
 
   showOrRestore(inactive = false) {
     if (this._window) {
-      if (!this.state.show) {
+      if (this._window.isMinimized()) {
+        this._window.restore()
+      }
+
+      if (!this._window.isVisible()) {
         if (inactive) {
           this._window.showInactive()
         } else {
           this._window.show()
         }
-
-        return
-      }
-
-      if (this._window.isMinimized()) {
-        this._window.restore()
       }
 
       if (!inactive) {
@@ -636,7 +634,7 @@ export abstract class BaseAkariWindow<
   }
 
   show(inactive = false) {
-    if (this._window && !this.state.show) {
+    if (this._window && !this._window.isVisible()) {
       if (inactive) {
         this._window.showInactive()
       } else {

@@ -59,6 +59,26 @@
       >
         <NSwitch v-model:value="os.frontendSettings.autoApplyItems" size="small" />
       </SettingsRow>
+      <SettingsRow
+        :label="t('opgg.view.settings.autoApplyItemsMode.label')"
+        :label-description="t('opgg.view.settings.autoApplyItemsMode.description')"
+        align="start"
+      >
+        <NRadioGroup
+          v-model:value="os.frontendSettings.autoApplyItemsMode"
+          :disabled="!os.frontendSettings.autoApplyItems"
+          size="small"
+        >
+          <div class="flex flex-col gap-1">
+            <NRadio value="default-or-opgg">
+              {{ t('opgg.view.settings.autoApplyItemsMode.options.defaultOrOpgg') }}
+            </NRadio>
+            <NRadio value="custom-default-only">
+              {{ t('opgg.view.settings.autoApplyItemsMode.options.customDefaultOnly') }}
+            </NRadio>
+          </div>
+        </NRadioGroup>
+      </SettingsRow>
     </SettingsSection>
   </div>
 </template>

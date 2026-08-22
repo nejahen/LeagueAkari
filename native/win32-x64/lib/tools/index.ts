@@ -24,6 +24,10 @@ export class AkariNativeTools implements AkariToolsBinding {
     return addon.get().fixWindowMethodA(clientZoom, config)
   }
 
+  anchorWindowToWorkArea(nativeHandle: Buffer, corner: 'top-right' | 'bottom-right') {
+    return addon.get().anchorWindowToWorkArea(nativeHandle, corner)
+  }
+
   isElevated(): boolean {
     return addon.get().isElevated()
   }

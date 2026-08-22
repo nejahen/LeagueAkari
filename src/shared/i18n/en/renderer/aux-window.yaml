@@ -50,6 +50,9 @@ auxWindow:
         vote_transition: Vote Transition
         team_vote_reveal: Team Vote Reveal
     operations:
+      autoPick:
+        label: Auto-select Champion
+        unavailable: No Profile for This Mode
       dodge:
         label: Exit Champion Select
         button: Dodge Now

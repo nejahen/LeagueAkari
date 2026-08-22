@@ -6,6 +6,8 @@ import type { AxiosInstance } from 'axios'
 
 export const OPGG_RENDERER_NAMESPACE = 'opgg-renderer'
 
+export type OpggAutoApplyItemsMode = 'default-or-opgg' | 'custom-default-only'
+
 export interface OpggRendererContext {
   settingUtils: SettingUtilsRenderer
   leagueClient: LeagueClientRenderer

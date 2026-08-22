@@ -3,7 +3,6 @@ import { useAkariApiStore } from '@renderer-shared/shards/akari-api/store'
 import { AppCommonRenderer } from '@renderer-shared/shards/app-common'
 import { SelfUpdateRenderer } from '@renderer-shared/shards/self-update'
 import { useSelfUpdateStore } from '@renderer-shared/shards/self-update/store'
-import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
 import { useTranslation } from 'i18next-vue'
 import { useNotification } from 'naive-ui'
 import { defineComponent, watch } from 'vue'
@@ -20,7 +19,6 @@ export function registerNewReleaseModal(context: SimpleNotificationsRendererCont
       const simpleNotificationsStore = useSimpleNotificationsStore()
       const selfUpdateStore = useSelfUpdateStore()
       const selfUpdate = useInstance(SelfUpdateRenderer)
-      const windowManager = useInstance(WindowManagerRenderer)
       const appCommon = useInstance(AppCommonRenderer)
       const notification = useNotification()
 
@@ -33,12 +31,7 @@ export function registerNewReleaseModal(context: SimpleNotificationsRendererCont
       watch(
         () => [selfUpdateStore.releaseInfo, selfUpdateStore.settings.ignoreVersion] as const,
         ([release, ignoreVersion]) => {
-          if (
-            !release ||
-            !release.isNew ||
-            !release.isUpdateSupported ||
-            ignoreVersion === release.version
-          ) {
+          if (!release || !release.isNew || ignoreVersion === release.version) {
             return
           }
 
@@ -94,24 +87,10 @@ export function registerNewReleaseModal(context: SimpleNotificationsRendererCont
             contactChannels: akariApiStore.contactChannels,
             show: simpleNotificationsStore.showNewReleaseModal,
             ignoreVersion: selfUpdateStore.settings.ignoreVersion,
-            updateProgressInfo: selfUpdateStore.updateProgressInfo,
             'onUpdate:show': (value: boolean) =>
               (simpleNotificationsStore.showNewReleaseModal = value),
             onIgnoreVersion: (version: string, ignore: boolean) => {
               selfUpdate.setIgnoreVersion(ignore ? version : null)
-            },
-            onStartDownload: () => {
-              if (import.meta.env.DEV) {
-                void selfUpdate.forceStartUpdate()
-              } else {
-                void selfUpdate.startUpdate()
-              }
-            },
-            onCancelUpdate: () => {
-              void selfUpdate.cancelUpdate()
-            },
-            onCloseAndUpdate: () => {
-              windowManager.mainWindow.closeForce()
             }
           }}
         />

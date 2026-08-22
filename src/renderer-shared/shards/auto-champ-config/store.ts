@@ -1,6 +1,7 @@
 import type {
   ChampionLoadoutProfiles,
   ChampionRunesConfig,
+  GlobalItemPresets,
   SummonerSpellsConfig
 } from '@shared/shards/auto-champ-config'
 import { defineStore } from 'pinia'
@@ -26,7 +27,9 @@ export const useAutoChampConfigStore = defineStore('shard:auto-champ-config-rend
 
     summonerSpells: {} as SummonerSpellsPreset,
 
-    loadoutProfiles: {} as ChampionLoadoutProfiles
+    loadoutProfiles: {} as ChampionLoadoutProfiles,
+
+    globalItemPresets: {} as GlobalItemPresets
   })
 
   return {

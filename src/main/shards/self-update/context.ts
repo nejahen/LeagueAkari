@@ -16,6 +16,7 @@ export const EXECUTABLE_NAME = 'LeagueAkari.exe'
 export const UPDATE_PROGRESS_UPDATE_INTERVAL = 200
 export const UPDATE_CHECK_INTERVAL = 4 * 60 * 60 * 1000
 export const PLATFORM_UNSUPPORTED_REASON = 'platform-unsupported'
+export const REMINDER_ONLY_REASON = 'upstream-update-reminder-only'
 
 export interface SelfUpdateMainContext {
   namespace: string

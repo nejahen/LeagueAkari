@@ -30,6 +30,7 @@ export interface LeagueClientWindowPlacementInfo {
 }
 export interface AkariToolsBinding {
     fixWindowMethodA(clientZoom: number, config: FixLeagueClientWindowConfig): boolean | null;
+    anchorWindowToWorkArea(nativeHandle: Buffer, corner: 'top-right' | 'bottom-right'): boolean;
     isElevated(): boolean;
     getLeagueClientWindowPlacementInfo(): LeagueClientWindowPlacementInfo | null;
     getCommandLine1(pid: number): string;

@@ -1,4 +1,9 @@
 opgg:
+  mainPage:
+    title: OP.GG 装备与符文
+    description: 可提前选择英雄、模式和位置，查看推荐并保存默认符文、召唤师技能与装备。实际应用需要英雄联盟客户端已连接
+    clientConnected: 英雄联盟客户端已连接
+    clientDisconnected: 浏览模式
   titlebar:
     close: 关闭
     minimize: 最小化
@@ -16,6 +21,7 @@ opgg:
     rankTier: 段位
     position: 位置
     version: 版本
+    noVersions: 暂无版本
     modes:
       ranked: 排位
       aram: 极地大乱斗
@@ -77,6 +83,8 @@ opgg:
     replace: 提供
     create: 创建
     noVersionFound: 未找到版本
+    clientNotConnected: 请先启动英雄联盟客户端，并等待软件显示已连接
+    champSelectRequired: 召唤师技能只能在选人阶段应用
     settings:
       title: OP.GG 设置
       enabled:
@@ -92,13 +100,19 @@ opgg:
           auto: 根据当前闪现的位置决定
       autoApplyRunes:
         label: 自动应用符文
-        description: 若英雄数据匹配当前模式，自动应用最高出场率的召唤师技能和符文。仅当 OP.GG 窗口启用且窗口可见时生效
+        description: 选定英雄和模式后应用一次。优先使用该英雄与模式保存的默认符文，没有默认项时使用 OP.GG 第一套推荐
       autoApplySpells:
         label: 自动应用召唤师技能
-        description: 若英雄数据匹配当前模式，自动应用最高出场率的召唤师技能和符文。仅当 OP.GG 窗口启用且窗口可见时生效
+        description: 选定英雄和模式后应用一次。优先使用该英雄与模式保存的默认组合，没有默认项时使用 OP.GG 第一套推荐
       autoApplyItems:
-        label: 自动应用装备方案
-        description: 若英雄数据匹配当前模式，自动应用装备方案。仅当 OP.GG 窗口启用且窗口可见时生效
+        label: 自动导入装备方案
+        description: 选定英雄和模式后导入一次，装备来源由下方选项决定
+      autoApplyItemsMode:
+        label: 装备自动导入范围
+        description: 优先导入已勾选的自定义装备方案，没有时使用核心装备列表中勾选的方案；两项都没有时不导入，并清理上一位英雄的 Akari 方案
+        options:
+          defaultOrOpgg: 默认装备优先，缺失时使用 OP.GG
+          customDefaultOnly: 仅导入已勾选的方案
     success: '请求已发送: {{reason}}'
     summonerSpells: 召唤师技能
     runes: 符文配法
@@ -127,6 +141,41 @@ opgg:
     spells: 召唤师技能
     apply: 应用
     runes: 符文配法
+    independentLoadoutStats: 数据口径：OP.GG 的符文胜率与装备胜率是分别统计的，当前接口没有提供两者的联合样本。请在下方为自定义符文明确选择对应装备方案
+    haidou:
+      title: 海斗PRO 海克斯模式参考
+      source: 海斗PRO
+      openSource: 打开海斗PRO英雄详情
+      updatedAt: 数据更新时间：{{time}}
+      loadFailed: 海斗数据加载失败，请检查网络后重试
+      retry: 重试
+      augmentScope: 海斗所称的“强化符文”是局内海克斯强化，数据不含主系、副系和属性碎片等传统符文页
+      itemScope: 装备数据标记为队列 {{queueIds}}，对应普通大乱斗。这里保留原始统计口径，仅供海克斯模式参考
+      augments: 海克斯强化
+      items: 出装参考
+      itemsReadOnly: 仅查看，不参与自动导入
+      allRarities: 全部品质
+      sortByTier: 按梯队
+      sortByWinRate: 按胜率
+      sortByPickRate: 按选择率
+      winRateShort: 胜
+      pickRateShort: 选
+      coreCombinations: 核心组合
+      followUpItems: 常见后续装备
+      situationalItems: 备选装备
+      build: 构筑 {{index}}
+      buildTags:
+        ap: 法强
+        ad: 物理
+        tank: 坦克
+        bruiser: 战士
+        assassin: 刺客
+        marksman: 射手
+        support: 辅助
+        attackSpeed: 攻速
+        crit: 暴击
+        lethality: 穿甲
+        onHit: 特效流
     abilityBuild: 技能点法
     starterItemText: 初始装备
     prismItemText: 棱彩阶装备
@@ -135,8 +184,32 @@ opgg:
     tierText: T{{tier}} 级别
     applyRunes: 导入当前装备方案
     applyRunesText: 方案应用
+    reimportItems: 重新导入
     customLoadouts:
-      title: 自定义符文与装备方案
+      title: 自定义方案
+      runePresetsTitle: 符文方案
+      itemPresetsTitle: 装备方案
+      addShort: 添加
+      applyRunesShort: 应用
+      applyItemsShort: 导入
+      defaultRunesShort: 默认符文
+      defaultItemsShort: 默认装备
+      linkedItemsLabel: 对应装备
+      selectLinkedItems: 选择与此符文搭配的装备方案
+      createItemsBeforeLink: 请先添加装备方案
+      linkedItemsSaved: 已保存此符文对应的装备方案
+      linkedItemsCleared: 已取消此符文与装备方案的关联
+      applyCombination: 应用符文并导入对应装备方案
+      applyCombinationShort: 应用组合
+      combinationApplied: 符文与对应装备方案已应用
+      addRunePreset: 添加符文方案
+      addItemPreset: 添加装备方案
+      editRunePreset: 编辑符文方案
+      editItemPreset: 编辑装备方案
+      defaultRunePresetName: 自定义符文 {{index}}
+      defaultItemPresetName: 自定义装备 {{index}}
+      selectRunePreset: 选择符文方案
+      selectItemPreset: 选择装备方案
       addPreset: 添加方案
       editPreset: 编辑方案
       presetName: 方案名称
@@ -146,7 +219,21 @@ opgg:
       defaultPresetName: 自定义方案 {{index}}
       selectPreset: 选择自定义方案
       runes: 符文
+      runesHint: 点击选择主系、副系和属性碎片
       incompleteRunesFeedback: 请完整选择符文
+      itemBuilder: 装备构建器
+      dragItemsHint: 按住带拖动标记的装备卡片并移动到下方区域；拖动已选装备可排序或换组，单击装备会加入当前高亮分组
+      searchItems: 搜索装备名称或编号
+      itemsLoading: 正在加载装备资料，请稍候
+      itemsUnavailable: 装备资料加载失败，请检查网络后重新打开窗口
+      runesLoading: 正在加载符文资料，请稍候
+      runesUnavailable: 符文资料加载失败，请检查网络后重新打开窗口
+      noMatchingItems: 没有匹配的可用装备
+      clickToCore: 单击将“{{item}}”加入当前高亮分组
+      removeItem: 移除“{{item}}”
+      dropCoreItems: 拖入核心装备
+      dropSituationalItems: 拖入备选装备
+      selectFallback: 使用下拉列表添加装备
       coreItems: 核心装备
       coreItemsFeedback: 至少选择一件核心装备
       selectCoreItems: 选择核心装备，选择顺序将被保留
@@ -155,17 +242,34 @@ opgg:
       defaultRunes: 设为默认符文
       defaultItems: 设为默认装备
       defaultShort: 默认
+      defaultRunesSaved: 已保存为此英雄和模式的默认符文
+      defaultRunesCleared: 已取消此英雄和模式的默认符文
+      defaultSpellsSaved: 已保存为此英雄和模式的默认召唤师技能
+      defaultSpellsCleared: 已取消此英雄和模式的默认召唤师技能
+      defaultItemsSaved: 已保存为此英雄和模式的默认装备
+      defaultItemsCleared: 已取消此英雄和模式的默认装备
       recommendedDefaultName: 推荐默认方案
-      apply: 应用方案
+      applyRunes: 应用符文
+      applyItems: 导入装备方案
       edit: 编辑
       delete: 删除
       deleteConfirm: 确定删除此方案吗？
+      deleteRuneConfirm: 确定删除此符文方案吗？装备方案不会受影响。
+      deleteItemConfirm: 确定删除此装备方案吗？符文方案不会受影响。
       cancel: 取消
       save: 保存
       saved: 方案已保存
       deleted: 方案已删除
+      runePresetSaved: 符文方案已保存
+      itemPresetSaved: 装备方案已保存
+      runePresetDeleted: 符文方案已删除
+      itemPresetDeleted: 装备方案已删除
       empty: 此英雄还没有自定义方案
       createFirst: 创建第一个方案
+      emptyRunes: 此英雄和模式还没有自定义符文方案
+      emptyItems: 此英雄和模式还没有自定义装备方案
+      createFirstRune: 创建第一个符文方案
+      createFirstItem: 创建第一个装备方案
       none: 无
     augmentAll: 全部
     augmentGold: 黄金阶

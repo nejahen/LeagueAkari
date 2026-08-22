@@ -1,6 +1,6 @@
 <template>
   <div
-    class="mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
+    class="opgg-data-card mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
     v-if="champion && champion.data.skill_masteries && champion.data.skill_masteries.length"
   >
     <div class="mb-2 flex items-center justify-between text-[13px] font-bold">

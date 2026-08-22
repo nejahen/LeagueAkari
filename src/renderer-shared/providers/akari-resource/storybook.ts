@@ -13,6 +13,7 @@ import type {
 } from '@shared/types/league-client/game-data'
 import { type MaybeRefOrGetter, shallowRef, toValue, watchEffect } from 'vue'
 
+import { resolveCommunityDragonAssetUrl } from './asset-resolver'
 import type {
   AkariResourceProviderValue,
   AugmentDisplayResource,
@@ -23,10 +24,6 @@ import type {
 
 const CDRAGON_GAME_DATA_BASE =
   'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global'
-const CDRAGON_DEFAULT_ASSET_BASE = `${CDRAGON_GAME_DATA_BASE}/default`
-const LCU_ASSET_PREFIX = '/lol-game-data/assets/'
-const AKARI_PREFIX = 'akari://'
-const AKARI_LEAGUE_CLIENT_HOST = 'league-client'
 
 interface StorybookAkariResourceProviderOptions {
   locale: MaybeRefOrGetter<string>
@@ -133,62 +130,7 @@ async function fetchStorybookAkariResourceState(
   }
 }
 
-function normalizeLcuPath(path: string) {
-  const normalized = path.trim()
-  return normalized.startsWith('/') ? normalized : `/${normalized}`
-}
-
-function extractAkariLeagueClientPath(source: string) {
-  if (!source.startsWith(AKARI_PREFIX)) {
-    return source
-  }
-
-  let url: URL
-
-  try {
-    url = new URL(source)
-  } catch {
-    return null
-  }
-
-  if (url.host !== AKARI_LEAGUE_CLIENT_HOST) {
-    return null
-  }
-
-  return normalizeLcuPath(`${url.pathname}${url.search}${url.hash}`)
-}
-
-function resolveCommunityDragonAssetUrl(source: string) {
-  const normalizedSource = source.trim()
-
-  if (!normalizedSource) {
-    return null
-  }
-
-  const resolvedSource = extractAkariLeagueClientPath(normalizedSource)
-
-  if (!resolvedSource) {
-    return null
-  }
-
-  if (!resolvedSource.startsWith('/')) {
-    return resolvedSource
-  }
-
-  const pathOnly = resolvedSource.split(/[?#]/, 1)[0]
-  const lowerPath = pathOnly.toLowerCase()
-
-  if (lowerPath.startsWith(LCU_ASSET_PREFIX)) {
-    return `${CDRAGON_DEFAULT_ASSET_BASE}/${pathOnly
-      .slice(LCU_ASSET_PREFIX.length)
-      .replace(/^\/+/, '')
-      .toLowerCase()}`
-  }
-
-  return `${CDRAGON_DEFAULT_ASSET_BASE}${normalizeLcuPath(pathOnly).toLowerCase()}`
-}
-
-export function createStorybookAkariResourceProvider(
+export function createCommunityDragonAkariResourceProvider(
   options: StorybookAkariResourceProviderOptions
 ): AkariResourceProviderValue {
   const state = shallowRef(createEmptyState())
@@ -205,7 +147,7 @@ export function createStorybookAkariResourceProvider(
         }
       })
       .catch((error) => {
-        console.warn('[storybook] Failed to load Community Dragon resources', error)
+        console.warn('[akari-resource] Failed to load Community Dragon resources', error)
       })
   })
 
@@ -303,6 +245,12 @@ export function createStorybookAkariResourceProvider(
     },
 
     items: {
+      list() {
+        return [...state.value.items.values()]
+          .filter((item) => item.id > 0 && item.inStore && !item.isEnchantment)
+          .map((item) => itemInline(item.id))
+          .filter((item) => item !== null)
+      },
       display(id) {
         const item = state.value.items.get(id)
 
@@ -404,3 +352,5 @@ export function createStorybookAkariResourceProvider(
     }
   }
 }
+
+export const createStorybookAkariResourceProvider = createCommunityDragonAkariResourceProvider

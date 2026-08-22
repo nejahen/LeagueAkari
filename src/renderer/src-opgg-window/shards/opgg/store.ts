@@ -2,10 +2,13 @@ import { ModeType, PositionType, RegionType, TierType } from '@shared/types/opgg
 import { defineStore } from 'pinia'
 import { shallowReactive } from 'vue'
 
+import type { OpggAutoApplyItemsMode } from './context'
+
 export const useOpggStore = defineStore('shard:opgg-renderer', () => {
   const frontendSettings = shallowReactive({
     autoApplyRunes: false,
     autoApplyItems: false,
+    autoApplyItemsMode: 'default-or-opgg' as OpggAutoApplyItemsMode,
     autoApplySpells: false
   })
 

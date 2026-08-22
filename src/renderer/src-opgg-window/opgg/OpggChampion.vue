@@ -12,9 +12,12 @@
     </NSpin>
 
     <NScrollbar v-if="champion">
-      <div class="grid grid-cols-1 gap-2 lg:grid-cols-2">
+      <div class="opgg-champion-grid grid grid-cols-1 lg:grid-cols-2">
         <!-- summary -->
-        <div class="flex h-20 items-center gap-3 px-2 pt-1 pb-3" v-if="summary && stats">
+        <div
+          class="opgg-champion-summary flex h-20 items-center gap-3 px-3 py-2"
+          v-if="summary && stats"
+        >
           <ChampionIcon
             round
             class="size-14 ring-2"
@@ -94,9 +97,16 @@
 
         <!-- 堆叠的艺术 -->
         <OpggChampionBalance />
+        <div
+          v-if="champion.data.runes?.length && champion.data.core_items?.length"
+          class="opgg-statistics-scope-note lg:col-span-2"
+        >
+          {{ t('opgg.champion.independentLoadoutStats') }}
+        </div>
         <CustomLoadoutPresets />
         <OpggChampionCounters />
         <OpggChampionKiwiAugments />
+        <HaidouChampionRecommendations />
         <OpggChampionSpells />
         <OpggChampionRunes />
         <OpggChampionSynergies />
@@ -104,7 +114,6 @@
         <OpggChampionSkills />
         <OpggChampionImportItemSet />
         <OpggChampionStarterItems />
-        <OpggChampionBoots />
         <OpggChampionPrismItems />
         <OpggChampionCoreItems />
         <OpggChampionLastItems />
@@ -130,9 +139,9 @@ import { computed } from 'vue'
 
 import { useOpgg } from './context'
 import { getTierRingColorClass, getTierTextColorClass } from './utils/theme'
+import HaidouChampionRecommendations from './haidou/HaidouChampionRecommendations.vue'
 import OpggChampionAugments from './widgets/OpggChampionAugments.vue'
 import OpggChampionBalance from './widgets/OpggChampionBalance.vue'
-import OpggChampionBoots from './widgets/OpggChampionBoots.vue'
 import OpggChampionCoreItems from './widgets/OpggChampionCoreItems.vue'
 import OpggChampionCounters from './widgets/OpggChampionCounters.vue'
 import OpggChampionImportItemSet from './widgets/OpggChampionImportItemSet.vue'
@@ -213,8 +222,69 @@ const isEmpty = computed(() => {
     (!champion.value.data.starter_items || champion.value.data.starter_items.length === 0) &&
     (!champion.value.data.last_items || champion.value.data.last_items.length === 0) &&
     (!champion.value.data.core_items || champion.value.data.core_items.length === 0) &&
-    (!champion.value.data.prism_items || champion.value.data.prism_items.length === 0) &&
-    (!champion.value.data.boots || champion.value.data.boots.length === 0)
+    (!champion.value.data.prism_items || champion.value.data.prism_items.length === 0)
   )
 })
 </script>
+
+<style scoped>
+.opgg-champion-grid {
+  gap: 10px;
+  padding: 2px 2px 10px;
+}
+
+.opgg-champion-summary {
+  border: 1px solid rgb(15 23 42 / 7%);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 0 0, rgb(99 102 241 / 10%), transparent 46%), rgb(255 255 255 / 70%);
+  box-shadow: 0 8px 22px rgb(15 23 42 / 5%);
+}
+
+.opgg-champion-grid :deep(.opgg-data-card) {
+  margin-bottom: 0;
+  border-color: rgb(15 23 42 / 7%);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 70%);
+  box-shadow: 0 8px 22px rgb(15 23 42 / 5%);
+  padding: 12px;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.opgg-champion-grid :deep(.opgg-data-card:hover) {
+  transform: translateY(-1px);
+  border-color: rgb(99 102 241 / 18%);
+  box-shadow: 0 12px 28px rgb(15 23 42 / 8%);
+}
+
+.opgg-statistics-scope-note {
+  border: 1px solid rgb(245 158 11 / 18%);
+  border-radius: 9px;
+  background: rgb(245 158 11 / 7%);
+  color: rgb(120 53 15 / 78%);
+  font-size: 10px;
+  line-height: 1.45;
+  padding: 5px 8px;
+}
+
+:global([data-theme='dark']) .opgg-champion-summary,
+:global([data-theme='dark']) .opgg-champion-grid :deep(.opgg-data-card) {
+  border-color: rgb(255 255 255 / 8%);
+  background: rgb(39 39 42 / 68%);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+}
+
+:global([data-theme='dark']) .opgg-champion-grid :deep(.opgg-data-card:hover) {
+  border-color: rgb(129 140 248 / 20%);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 28%);
+}
+
+:global([data-theme='dark']) .opgg-statistics-scope-note {
+  border-color: rgb(251 191 36 / 19%);
+  background: rgb(245 158 11 / 9%);
+  color: rgb(253 230 138 / 82%);
+}
+</style>

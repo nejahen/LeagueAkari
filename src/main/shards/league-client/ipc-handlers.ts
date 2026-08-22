@@ -29,6 +29,22 @@ export class LeagueClientIpcHandlers {
       }
     )
 
+    ipc.onCall(namespace, 'listItemSetFiles', async (_, championId: number | null) => {
+      return leagueClient.listItemSetFiles(championId)
+    })
+
+    ipc.onCall(namespace, 'listLocalItemSetFiles', async () => {
+      return leagueClient.listLocalItemSetFiles()
+    })
+
+    ipc.onCall(
+      namespace,
+      'deleteItemSetFiles',
+      async (_, championId: number | null, fileNames: string[]) => {
+        return leagueClient.deleteItemSetFiles(championId, fileNames)
+      }
+    )
+
     ipc.onCall(namespace, 'fixWindowMethodA', async (_, config) => {
       await leagueClient.fixWindowMethodA(config)
     })

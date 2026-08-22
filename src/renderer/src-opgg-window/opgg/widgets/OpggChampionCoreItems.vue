@@ -1,6 +1,6 @@
 <template>
   <div
-    class="mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
+    class="opgg-data-card mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
     v-if="champion && champion.data.core_items && champion.data.core_items.length"
   >
     <div class="mb-2 flex items-center justify-between text-[13px] font-bold">
@@ -66,6 +66,7 @@
 
 <script setup lang="ts">
 import ItemDisplay from '@renderer-shared/components/widgets/ItemDisplay.vue'
+import { createRecommendedChampionItemBuild } from '@shared/shards/auto-champ-config'
 import { ArrowForwardIosOutlined as ArrowForwardIosOutlinedIcon } from '@vicons/material'
 import { useTranslation } from 'i18next-vue'
 import { NCheckbox, NIcon, useMessage } from 'naive-ui'
@@ -74,8 +75,8 @@ import { ref, watchEffect } from 'vue'
 import { useOpgg } from '../context'
 import { useChampionLoadoutProfile } from '../custom-loadouts/use-champion-loadout-profile'
 
-const { champion, championId } = useOpgg()
-const { setRecommendedCoreItems, isRecommendedCoreItems } = useChampionLoadoutProfile(championId)
+const { champion, championId, mode } = useOpgg()
+const { setRecommendedItems, isRecommendedCoreItems } = useChampionLoadoutProfile(championId, mode)
 const { t } = useTranslation()
 const message = useMessage()
 
@@ -83,7 +84,18 @@ const isCoreItemsExpanded = ref(false)
 
 const handleDefaultCoreItems = async (items: number[], checked: boolean) => {
   try {
-    await setRecommendedCoreItems(checked ? items : null)
+    const recommendedItems = createRecommendedChampionItemBuild(
+      items,
+      champion.value?.data.last_items?.map((group) => group.ids) ?? []
+    )
+    const saved = await setRecommendedItems(checked ? recommendedItems : null)
+    if (saved) {
+      message.success(
+        checked
+          ? t('opgg.champion.customLoadouts.defaultItemsSaved')
+          : t('opgg.champion.customLoadouts.defaultItemsCleared')
+      )
+    }
   } catch (error) {
     message.error((error as Error).message)
   }

@@ -3,13 +3,19 @@ import { AutoChampConfigRenderer } from '@renderer-shared/shards/auto-champ-conf
 import { useAutoChampConfigStore } from '@renderer-shared/shards/auto-champ-config/store'
 import {
   type ChampionItemBuildConfig,
+  type ChampionItemPreset,
   type ChampionLoadoutDefaultSource,
-  type ChampionLoadoutPreset,
   type ChampionLoadoutProfile,
+  type ChampionRunePreset,
   type ChampionRunesConfig,
+  type SummonerSpellsConfig,
+  createEmptyChampionItemBuildConfig,
   createEmptyChampionLoadoutProfile,
-  normalizeChampionItemBuild
+  getChampionLoadoutProfileKey,
+  normalizeChampionItemBuild,
+  resolveChampionLoadoutProfile
 } from '@shared/shards/auto-champ-config'
+import type { ModeType } from '@shared/types/opgg'
 import { type MaybeRefOrGetter, computed, toValue } from 'vue'
 
 function cloneRunes(runes: ChampionRunesConfig): ChampionRunesConfig {
@@ -28,11 +34,19 @@ function cloneSource(source: ChampionLoadoutDefaultSource): ChampionLoadoutDefau
   return source ? { ...source } : null
 }
 
-function clonePreset(preset: ChampionLoadoutPreset): ChampionLoadoutPreset {
+function cloneRunePreset(preset: ChampionRunePreset): ChampionRunePreset {
   return {
     id: preset.id,
     name: preset.name,
     runes: cloneRunes(preset.runes),
+    linkedItemPresetId: preset.linkedItemPresetId ?? null
+  }
+}
+
+function cloneItemPreset(preset: ChampionItemPreset): ChampionItemPreset {
+  return {
+    id: preset.id,
+    name: preset.name,
     items: cloneItems(preset.items)
   }
 }
@@ -41,9 +55,14 @@ function cloneProfile(profile: ChampionLoadoutProfile): ChampionLoadoutProfile {
   return {
     defaultRunesSource: cloneSource(profile.defaultRunesSource),
     defaultItemsSource: cloneSource(profile.defaultItemsSource),
+    defaultSummonerSpells: profile.defaultSummonerSpells
+      ? { ...profile.defaultSummonerSpells }
+      : null,
     recommendedRunes: profile.recommendedRunes ? cloneRunes(profile.recommendedRunes) : null,
     recommendedItems: cloneItems(profile.recommendedItems),
-    presets: profile.presets.map(clonePreset)
+    recommendedItemsSelected: profile.recommendedItemsSelected,
+    runePresets: profile.runePresets.map(cloneRunePreset),
+    itemPresets: profile.itemPresets.map(cloneItemPreset)
   }
 }
 
@@ -60,32 +79,45 @@ function sameRunes(left: ChampionRunesConfig | null, right: ChampionRunesConfig)
   )
 }
 
-export function useChampionLoadoutProfile(championId: MaybeRefOrGetter<number | null>) {
+export function useChampionLoadoutProfile(
+  championId: MaybeRefOrGetter<number | null>,
+  mode: MaybeRefOrGetter<ModeType>
+) {
   const autoChampConfig = useInstance(AutoChampConfigRenderer)
   const store = useAutoChampConfigStore()
 
   const profile = computed(() => {
     const id = toValue(championId)
-    return (id && store.settings.loadoutProfiles[id]) || createEmptyChampionLoadoutProfile()
+    const resolved =
+      (id && resolveChampionLoadoutProfile(store.settings.loadoutProfiles, id, toValue(mode))) ||
+      createEmptyChampionLoadoutProfile()
+
+    return {
+      ...resolved,
+      defaultSummonerSpells: resolved.defaultSummonerSpells ?? null
+    }
   })
 
-  const commit = async (update: (next: ChampionLoadoutProfile) => void) => {
+  const commit = async (update: (next: ChampionLoadoutProfile) => void): Promise<boolean> => {
     const id = toValue(championId)
     if (!id) {
-      return
+      return false
     }
 
     const previousProfiles = store.settings.loadoutProfiles
+    const mode0 = toValue(mode)
+    const profileKey = getChampionLoadoutProfileKey(id, mode0)
     const nextProfile = cloneProfile(profile.value)
     update(nextProfile)
 
     store.settings.loadoutProfiles = {
       ...previousProfiles,
-      [id]: nextProfile
+      [profileKey]: nextProfile
     }
 
     try {
-      await autoChampConfig.updateLoadoutProfile(id, nextProfile)
+      await autoChampConfig.updateLoadoutProfile(id, mode0, nextProfile)
+      return true
     } catch (error) {
       store.settings.loadoutProfiles = previousProfiles
       throw error
@@ -104,70 +136,65 @@ export function useChampionLoadoutProfile(championId: MaybeRefOrGetter<number | 
     })
   }
 
-  const setRecommendedCoreItems = (items: number[] | null) => {
+  const setRecommendedItems = (items: ChampionItemBuildConfig | null) => {
     return commit((next) => {
-      next.recommendedItems.coreItems = items ? [...items] : []
-      const coreItemSet = new Set(next.recommendedItems.coreItems)
-      next.recommendedItems.situationalItems = next.recommendedItems.situationalItems.filter(
-        (itemId) => !coreItemSet.has(itemId)
-      )
+      next.recommendedItems = items ? cloneItems(items) : createEmptyChampionItemBuildConfig()
+      next.recommendedItemsSelected = Boolean(items && next.recommendedItems.coreItems.length)
 
-      if (items?.length) {
-        next.defaultItemsSource = { type: 'recommended' }
-      } else if (
-        next.recommendedItems.situationalItems.length === 0 &&
-        next.defaultItemsSource?.type === 'recommended'
+      if (
+        next.recommendedItemsSelected &&
+        next.defaultItemsSource?.type !== 'custom' &&
+        next.defaultItemsSource?.type !== 'global'
       ) {
+        next.defaultItemsSource = { type: 'recommended' }
+      } else if (next.defaultItemsSource?.type === 'recommended') {
         next.defaultItemsSource = null
       }
     })
   }
 
-  const toggleRecommendedSituationalItems = (items: number[]) => {
+  const setDefaultSummonerSpells = (spells: SummonerSpellsConfig | null) => {
     return commit((next) => {
-      const coreItems = new Set(next.recommendedItems.coreItems)
-      const eligibleItems = items.filter((itemId) => !coreItems.has(itemId))
-      const current = new Set(next.recommendedItems.situationalItems)
-      const isSelected =
-        eligibleItems.length > 0 && eligibleItems.every((item) => current.has(item))
-
-      eligibleItems.forEach((item) => {
-        if (isSelected) {
-          current.delete(item)
-        } else {
-          current.add(item)
-        }
-      })
-
-      next.recommendedItems.situationalItems = [...current]
-
-      if (current.size) {
-        next.defaultItemsSource = { type: 'recommended' }
-      } else if (
-        next.recommendedItems.coreItems.length === 0 &&
-        next.defaultItemsSource?.type === 'recommended'
-      ) {
-        next.defaultItemsSource = null
-      }
+      next.defaultSummonerSpells = spells ? { ...spells } : null
     })
   }
 
-  const upsertPreset = (preset: ChampionLoadoutPreset) => {
+  const isDefaultSummonerSpells = (spells: SummonerSpellsConfig) => {
+    return (
+      profile.value.defaultSummonerSpells?.spell1Id === spells.spell1Id &&
+      profile.value.defaultSummonerSpells?.spell2Id === spells.spell2Id
+    )
+  }
+
+  const upsertRunePreset = (preset: ChampionRunePreset) => {
     return commit((next) => {
-      const index = next.presets.findIndex((item) => item.id === preset.id)
-      const savedPreset = clonePreset(preset)
+      const index = next.runePresets.findIndex((item) => item.id === preset.id)
+      const savedPreset = cloneRunePreset(preset)
 
       if (index === -1) {
-        next.presets.push(savedPreset)
+        next.runePresets.push(savedPreset)
       } else {
-        next.presets[index] = savedPreset
+        next.runePresets[index] = savedPreset
       }
     })
   }
 
-  const deletePreset = (presetId: string) => {
+  const upsertItemPreset = (preset: ChampionItemPreset) => {
     return commit((next) => {
-      next.presets = next.presets.filter((preset) => preset.id !== presetId)
+      const index = next.itemPresets.findIndex((item) => item.id === preset.id)
+      const savedPreset = cloneItemPreset(preset)
+
+      if (index === -1) {
+        next.itemPresets.push(savedPreset)
+      } else {
+        next.itemPresets[index] = savedPreset
+      }
+    })
+  }
+
+  const deleteRunePreset = (presetId: string) => {
+    return commit((next) => {
+      next.runePresets = next.runePresets.filter((preset) => preset.id !== presetId)
 
       if (
         next.defaultRunesSource?.type === 'custom' &&
@@ -175,12 +202,38 @@ export function useChampionLoadoutProfile(championId: MaybeRefOrGetter<number | 
       ) {
         next.defaultRunesSource = null
       }
+    })
+  }
+
+  const deleteItemPreset = (presetId: string) => {
+    return commit((next) => {
+      next.itemPresets = next.itemPresets.filter((preset) => preset.id !== presetId)
+      next.runePresets = next.runePresets.map((preset) =>
+        preset.linkedItemPresetId === presetId ? { ...preset, linkedItemPresetId: null } : preset
+      )
 
       if (
         next.defaultItemsSource?.type === 'custom' &&
         next.defaultItemsSource.presetId === presetId
       ) {
         next.defaultItemsSource = null
+      }
+    })
+  }
+
+  const setRunePresetItemLink = (runePresetId: string, itemPresetId: string | null) => {
+    return commit((next) => {
+      const runePresetIndex = next.runePresets.findIndex((preset) => preset.id === runePresetId)
+      if (runePresetIndex < 0) {
+        return
+      }
+
+      const linkedItemPresetId = next.itemPresets.some((preset) => preset.id === itemPresetId)
+        ? itemPresetId
+        : null
+      next.runePresets[runePresetIndex] = {
+        ...next.runePresets[runePresetIndex]!,
+        linkedItemPresetId
       }
     })
   }
@@ -207,25 +260,9 @@ export function useChampionLoadoutProfile(championId: MaybeRefOrGetter<number | 
 
   const isRecommendedCoreItems = (items: number[]) => {
     return (
-      profile.value.defaultItemsSource?.type === 'recommended' &&
+      profile.value.recommendedItemsSelected &&
       sameNumbers(profile.value.recommendedItems.coreItems, items)
     )
-  }
-
-  const isRecommendedSituationalItems = (items: number[]) => {
-    const coreItems = new Set(profile.value.recommendedItems.coreItems)
-    const eligibleItems = items.filter((itemId) => !coreItems.has(itemId))
-    const selectedItems = new Set(profile.value.recommendedItems.situationalItems)
-    return (
-      profile.value.defaultItemsSource?.type === 'recommended' &&
-      eligibleItems.length > 0 &&
-      eligibleItems.every((item) => selectedItems.has(item))
-    )
-  }
-
-  const canSelectRecommendedSituationalItems = (items: number[]) => {
-    const coreItems = new Set(profile.value.recommendedItems.coreItems)
-    return items.some((itemId) => !coreItems.has(itemId))
   }
 
   const isCustomDefault = (target: 'runes' | 'items', presetId: string) => {
@@ -237,15 +274,17 @@ export function useChampionLoadoutProfile(championId: MaybeRefOrGetter<number | 
   return {
     profile,
     setRecommendedRunes,
-    setRecommendedCoreItems,
-    toggleRecommendedSituationalItems,
-    upsertPreset,
-    deletePreset,
+    setRecommendedItems,
+    setDefaultSummonerSpells,
+    upsertRunePreset,
+    upsertItemPreset,
+    deleteRunePreset,
+    deleteItemPreset,
+    setRunePresetItemLink,
     setCustomDefault,
     isRecommendedRunes,
     isRecommendedCoreItems,
-    isRecommendedSituationalItems,
-    canSelectRecommendedSituationalItems,
+    isDefaultSummonerSpells,
     isCustomDefault
   }
 }

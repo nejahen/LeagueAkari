@@ -184,6 +184,8 @@ navigation:
     menu:
       match-history: Match History
       ongoing-game: Ongoing Game
+      opgg-loadouts: Builds and Runes
+      item-loadouts: Item Plans
       automation: Automation
       toolkit: Toolkit
       test: Test
@@ -201,7 +203,7 @@ navigation:
       connectedClient: Connected Client
       launchedClientPlaceholder: Launched Client {{index}}
       update:
-        available: Download update
+        available: Upstream update available
         downloading: Downloading {{progress}}%
         retry: Retry download
         ready: Restart to update

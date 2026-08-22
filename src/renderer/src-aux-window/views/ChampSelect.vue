@@ -1,5 +1,5 @@
 <template>
-  <NScrollbar class="box-border px-3 py-2">
+  <NScrollbar class="box-border px-2.5 py-1.5">
     <BenchChampionsMini style="margin-bottom: 4px" />
     <ChampSelectActions style="margin-bottom: 4px" />
     <AutomationPlan style="margin-bottom: 4px" />

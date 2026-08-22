@@ -1,6 +1,6 @@
 <template>
   <div
-    class="mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
+    class="opgg-data-card mb-1 rounded border border-black/10 p-2 last:mb-0 dark:border-[#37373c]"
     v-if="champion && champion.data.summoner_spells && champion.data.summoner_spells.length"
   >
     <!-- title line (title + expand) -->
@@ -48,12 +48,19 @@
           {{ ((s.win / (s.play || 1)) * 100).toFixed(2) }}%
         </div>
         <div class="buttons flex min-w-19 justify-center">
+          <NCheckbox
+            class="mr-2"
+            size="small"
+            :checked="isDefaultSummonerSpells(toSpellsConfig(s.ids))"
+            @update:checked="(checked) => handleDefaultSpells(s.ids, checked)"
+          >
+            {{ t('opgg.champion.customLoadouts.defaultShort') }}
+          </NCheckbox>
           <NButton
             @click="setSummonerSpells(s.ids, flashPosition)"
             size="tiny"
             type="primary"
             secondary
-            :disabled="lcs.gameflow.phase !== 'ChampSelect'"
           >
             {{ t('opgg.champion.apply') }}
           </NButton>
@@ -65,20 +72,45 @@
 
 <script setup lang="ts">
 import SummonerSpellDisplay from '@renderer-shared/components/widgets/SummonerSpellDisplay.vue'
-import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
+import type { SummonerSpellsConfig } from '@shared/shards/auto-champ-config'
 import { useTranslation } from 'i18next-vue'
-import { NButton, NCheckbox } from 'naive-ui'
+import { NButton, NCheckbox, useMessage } from 'naive-ui'
 import { ref, watchEffect } from 'vue'
 
 import { useOpgg } from '../context'
+import { useChampionLoadoutProfile } from '../custom-loadouts/use-champion-loadout-profile'
 import { useLoadout } from '../utils/loadout'
 
-const { champion, flashPosition } = useOpgg()
+const { champion, championId, mode, flashPosition } = useOpgg()
 const { setSummonerSpells } = useLoadout()
+const { setDefaultSummonerSpells, isDefaultSummonerSpells } = useChampionLoadoutProfile(
+  championId,
+  mode
+)
 const { t } = useTranslation()
-const lcs = useLeagueClientStore()
+const message = useMessage()
 
 const isSummonerSpellsExpanded = ref(false)
+
+const toSpellsConfig = (ids: number[]): SummonerSpellsConfig => ({
+  spell1Id: ids[0],
+  spell2Id: ids[1]
+})
+
+const handleDefaultSpells = async (ids: number[], checked: boolean) => {
+  try {
+    const saved = await setDefaultSummonerSpells(checked ? toSpellsConfig(ids) : null)
+    if (saved) {
+      message.success(
+        checked
+          ? t('opgg.champion.customLoadouts.defaultSpellsSaved')
+          : t('opgg.champion.customLoadouts.defaultSpellsCleared')
+      )
+    }
+  } catch (error) {
+    message.error((error as Error).message)
+  }
+}
 
 watchEffect(() => {
   if (!champion.value) {

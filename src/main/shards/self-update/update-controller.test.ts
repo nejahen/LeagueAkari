@@ -54,7 +54,7 @@ afterEach(() => {
 describe('SelfUpdateController', () => {
   it('owns the update-check loading state and returns the projected release', async () => {
     const context = createContext()
-    const controller = new SelfUpdateController(context, { start: vi.fn() } as never)
+    const controller = new SelfUpdateController(context)
 
     const checking = controller.checkLatestRelease()
 
@@ -70,7 +70,7 @@ describe('SelfUpdateController', () => {
   it('does not ask the data layer for releases on unsupported platforms', async () => {
     vi.mocked(shouldRunSelfUpdateLifecycle).mockReturnValue(false)
     const context = createContext()
-    const controller = new SelfUpdateController(context, { start: vi.fn() } as never)
+    const controller = new SelfUpdateController(context)
 
     await expect(controller.checkLatestRelease()).rejects.toThrow('platform-unsupported')
     controller.watchLatestRelease()

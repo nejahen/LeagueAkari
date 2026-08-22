@@ -1,7 +1,7 @@
 <template>
   <NCard size="small" v-if="combinedChampions && gameMode">
     <div class="flex items-center justify-center">
-      <div class="flex flex-col items-center gap-1">
+      <div class="flex flex-col items-center justify-center gap-1 self-stretch">
         <NTooltip
           raw
           :show-arrow="false"
@@ -12,7 +12,7 @@
         >
           <template #trigger>
             <ChampionIcon
-              class="size-9 cursor-default rounded-full border border-black/10 dark:border-white/10"
+              class="size-16.5 cursor-default rounded-full border border-black/10 dark:border-white/10"
               :class="
                 getChampionImageClass(
                   championAdjustment(lcs.champSelect.currentChampion || -1)?.overallEffect
@@ -79,7 +79,7 @@
 
       <NDivider vertical />
 
-      <div class="grid grid-cols-5 gap-1">
+      <div class="grid grid-cols-5 gap-1.5">
         <NTooltip
           raw
           :show-arrow="false"
@@ -88,22 +88,33 @@
           v-for="c of combinedChampions"
           :key="c.championId"
           :keep-alive-on-hover="false"
-          :disabled="!hasChampionAdjustment(c.championId)"
+          :disabled="!hasChampionAdjustment(c.championId) && !championTier(c.championId)"
         >
           <template #trigger>
-            <ChampionIcon
-              class="size-8 cursor-pointer rounded-sm border border-black/10 dark:border-white/10"
-              :class="[
-                getChampionImageClass(championAdjustment(c.championId)?.overallEffect || 'neutral'),
-                {
-                  'cursor-not-allowed grayscale-[0.8]':
-                    !isChampionSwappable(c.championId) || !canUseBench
-                }
-              ]"
-              :champion-id="c.championId"
-              @click="() => handleBenchSwapOrPick(c.championId)"
-              @click.right="handleBenchSwapOrPick(c.championId, false)"
-            />
+            <div class="relative size-9">
+              <ChampionIcon
+                class="size-9 cursor-pointer rounded-sm border border-black/10 dark:border-white/10"
+                :class="[
+                  getChampionImageClass(
+                    championAdjustment(c.championId)?.overallEffect || 'neutral'
+                  ),
+                  {
+                    'cursor-not-allowed grayscale-[0.8]':
+                      !isChampionSwappable(c.championId) || !canUseBench
+                  }
+                ]"
+                :champion-id="c.championId"
+                @click="() => handleBenchSwapOrPick(c.championId)"
+                @click.right="handleBenchSwapOrPick(c.championId, false)"
+              />
+              <span
+                v-if="championTier(c.championId)"
+                class="pointer-events-none absolute top-0 right-0 z-1 min-w-4 rounded-tr-sm rounded-bl-sm px-0.5 text-center text-[9px] leading-3.5 font-extrabold tracking-tight shadow-sm"
+                :class="getOpggChampionTierBadgeClass(championTier(c.championId)!.tier)"
+              >
+                {{ formatOpggChampionTier(championTier(c.championId)!.tier) }}
+              </span>
+            </div>
           </template>
           <div class="rounded-sm bg-neutral-100 px-2 py-1 dark:bg-neutral-900">
             <div
@@ -118,12 +129,21 @@
                 >{{ b.formattedValue }}</span
               >
             </div>
-            <div class="mt-1 text-[10px] text-neutral-700 dark:text-neutral-300">OP.GG</div>
+            <div
+              v-if="championTier(c.championId)"
+              class="mt-1 flex items-center gap-1.5 text-[10px] text-neutral-700 dark:text-neutral-300"
+            >
+              <span>OP.GG {{ formatOpggChampionTier(championTier(c.championId)!.tier) }}</span>
+              <span v-if="championTier(c.championId)!.rank" class="opacity-65">
+                #{{ championTier(c.championId)!.rank }}
+              </span>
+            </div>
+            <div v-else class="mt-1 text-[10px] text-neutral-700 dark:text-neutral-300">OP.GG</div>
           </div>
         </NTooltip>
         <div
           v-for="_i of Math.max(10 - combinedChampions.length, 0)"
-          class="size-8 rounded-sm border border-black/10 dark:border-white/10"
+          class="size-9 rounded-sm border border-black/10 dark:border-white/10"
         />
       </div>
     </div>
@@ -143,10 +163,20 @@ import {
   getOpggAramBalanceOverallEffect,
   type OpggAramBalanceAdjustment
 } from '@shared/data-adapter/opgg-aram-balance'
+import { OpggHttpApiAxiosHelper } from '@shared/http-api-axios-helper/opgg'
+import { isAbortError } from '@shared/utils/queue-keeper'
 import { RefreshOutline as RefreshOutlineIcon, Share as ShareIcon } from '@vicons/ionicons5'
+import axios from 'axios'
 import { useTranslation } from 'i18next-vue'
 import { NButton, NCard, NDivider, NIcon, NTooltip, useMessage } from 'naive-ui'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+
+import {
+  formatOpggChampionTier,
+  getOpggChampionTierBadgeClass,
+  loadCurrentModeOpggChampionTiers,
+  type OpggBenchChampionTier
+} from './opgg-bench-tiers'
 
 const { t } = useTranslation()
 const componentName = useComponentName()
@@ -155,6 +185,7 @@ const lcs = useLeagueClientStore()
 const lc = useInstance(LeagueClientRenderer)
 const logger = useInstance(LoggerRenderer)
 const resources = useAkariResourceProvider()
+const opggApi = new OpggHttpApiAxiosHelper(axios.create())
 
 const gameMode = computed(() => {
   if (!lcs.gameflow.session) {
@@ -163,6 +194,49 @@ const gameMode = computed(() => {
 
   return lcs.gameflow.session.gameData.queue.gameMode
 })
+
+const championTiers = shallowRef(new Map<number, OpggBenchChampionTier>())
+let tierRequest: AbortController | null = null
+
+watch(
+  gameMode,
+  async (mode) => {
+    tierRequest?.abort()
+    tierRequest = null
+    championTiers.value = new Map()
+
+    if (!mode) {
+      return
+    }
+
+    const request = new AbortController()
+    tierRequest = request
+
+    try {
+      const tiers = await loadCurrentModeOpggChampionTiers(opggApi, mode, request.signal)
+
+      if (!request.signal.aborted && tierRequest === request) {
+        championTiers.value = tiers
+      }
+    } catch (error) {
+      if (!isAbortError(error) && !axios.isCancel(error)) {
+        logger.warn(componentName, 'Failed to load current mode OP.GG champion tiers', {
+          gameMode: mode,
+          error
+        })
+      }
+    } finally {
+      if (tierRequest === request) {
+        tierRequest = null
+      }
+    }
+  },
+  { immediate: true }
+)
+
+onBeforeUnmount(() => tierRequest?.abort())
+
+const championTier = (championId: number) => championTiers.value.get(championId)
 
 const balanceTypes = computed(() => {
   return {

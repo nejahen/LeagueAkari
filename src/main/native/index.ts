@@ -191,6 +191,14 @@ export function adjustLeagueClientWindowSize(
   }
 }
 
+export function anchorWindowToWorkArea(nativeHandle: Buffer, corner: 'top-right' | 'bottom-right') {
+  if (process.platform === 'win32') {
+    return getWin32Addons().tools.anchorWindowToWorkArea(nativeHandle, corner)
+  }
+
+  throw new NotSupportedPlatformError('anchorWindowToWorkArea', process.platform)
+}
+
 export function getLeagueClientWindowPlacement() {
   if (process.platform === 'win32') {
     return getWin32Addons().tools.getLeagueClientWindowPlacementInfo()
