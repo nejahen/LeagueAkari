@@ -139,6 +139,8 @@ itemLoadouts:
     scanning: Scanning local item files
     files: Local Files
     fileCount: '{{count}} total'
+    selectAll: Select All
+    selectForDelete: 'Select “{{name}}” for deletion'
     sourceGenerated: Generated Here
     sourceLocal: Local Game File
     blockCount: '{{count}} blocks'
@@ -153,8 +155,15 @@ itemLoadouts:
     addAsSituational: Add as Situational
     emptyBlock: This block has no valid items
     selectFile: Select a file on the left to view its item blocks
-    copyNote: Import copies content and leaves the original file unchanged
+    copyNote: Import only copies content. Select files to move their sources to the Recycle Bin
     importAndEdit: Import and Edit
+    deleteSelected: Delete Selected ({{count}})
+    confirmDelete: Move to Recycle Bin
+    deleteConfirm_one: Move the selected local item-set JSON file to the system Recycle Bin? Saved Akari plans will remain, so a generated file may reappear after a later sync.
+    deleteConfirm_other: Move the selected {{count}} local item-set JSON files to the system Recycle Bin? Saved Akari plans will remain, so generated files may reappear after a later sync.
+    deleted_one: Moved the local item-set file to the Recycle Bin
+    deleted_other: Moved {{count}} local item-set files to the Recycle Bin
+    deleteFailed: 'Failed to delete local item-set files: {{reason}}'
     connectClient: Connect the League client first so the local item directory can be located
     scanFailed: 'Scan failed: {{reason}}'
     allChampions: All Champions

@@ -29,7 +29,7 @@
             <NIcon><SearchIcon /></NIcon>
           </template>
         </NInput>
-        <NButton size="small" secondary :loading="loading" @click="loadFiles">
+        <NButton size="small" secondary :loading="loading" :disabled="deleting" @click="loadFiles">
           <template #icon>
             <NIcon><RefreshIcon /></NIcon>
           </template>
@@ -54,47 +54,67 @@
       <div v-else-if="scanResult" class="local-item-import-workspace">
         <aside class="local-item-import-files">
           <div class="local-item-import-section-heading">
-            <strong>{{ t('itemLoadouts.localImport.files') }}</strong>
-            <span>{{
-              t('itemLoadouts.localImport.fileCount', { count: filteredFiles.length })
-            }}</span>
+            <div class="local-item-import-section-heading-copy">
+              <strong>{{ t('itemLoadouts.localImport.files') }}</strong>
+              <span>{{
+                t('itemLoadouts.localImport.fileCount', { count: filteredFiles.length })
+              }}</span>
+            </div>
+            <NCheckbox
+              :checked="allFilteredFilesSelected"
+              :indeterminate="someFilteredFilesSelected"
+              :disabled="deleting || !filteredFiles.length"
+              @update:checked="toggleAllFilteredFiles"
+            >
+              {{ t('itemLoadouts.localImport.selectAll') }}
+            </NCheckbox>
           </div>
 
           <div v-if="filteredFiles.length" class="local-item-import-file-list">
-            <button
+            <div
               v-for="file in filteredFiles"
               :key="file.fileName"
-              type="button"
-              :class="['local-item-import-file', { active: file.fileName === selectedFileName }]"
-              @click="selectFile(file.fileName)"
+              class="local-item-import-file-entry"
             >
-              <div class="local-item-import-file-heading">
-                <span>{{ file.title }}</span>
-                <NTag size="tiny" :type="file.managedByAkari ? 'info' : 'default'">
-                  {{
-                    file.managedByAkari
-                      ? t('itemLoadouts.localImport.sourceGenerated')
-                      : t('itemLoadouts.localImport.sourceLocal')
-                  }}
-                </NTag>
-              </div>
-              <code>{{ file.fileName }}</code>
-              <div class="local-item-import-file-meta">
-                <span>{{
-                  t('itemLoadouts.localImport.blockCount', { count: file.blocks.length })
-                }}</span>
-                <span>{{ formatModifiedAt(file.modifiedAt) }}</span>
-              </div>
-              <span v-if="!file.readable" class="local-item-import-file-error">
-                {{ t('itemLoadouts.localImport.invalidJson') }}
-              </span>
-              <span
-                v-else-if="!file.blocks.some((block) => block.itemIds.length)"
-                class="local-item-import-file-error"
+              <NCheckbox
+                :checked="selectedFileNameSet.has(file.fileName)"
+                :disabled="deleting"
+                :aria-label="t('itemLoadouts.localImport.selectForDelete', { name: file.title })"
+                @update:checked="(checked) => toggleFileForDeletion(file.fileName, checked)"
+              />
+              <button
+                type="button"
+                :class="['local-item-import-file', { active: file.fileName === selectedFileName }]"
+                @click="selectFile(file.fileName)"
               >
-                {{ t('itemLoadouts.localImport.noValidBlocks') }}
-              </span>
-            </button>
+                <div class="local-item-import-file-heading">
+                  <span>{{ file.title }}</span>
+                  <NTag size="tiny" :type="file.managedByAkari ? 'info' : 'default'">
+                    {{
+                      file.managedByAkari
+                        ? t('itemLoadouts.localImport.sourceGenerated')
+                        : t('itemLoadouts.localImport.sourceLocal')
+                    }}
+                  </NTag>
+                </div>
+                <code>{{ file.fileName }}</code>
+                <div class="local-item-import-file-meta">
+                  <span>{{
+                    t('itemLoadouts.localImport.blockCount', { count: file.blocks.length })
+                  }}</span>
+                  <span>{{ formatModifiedAt(file.modifiedAt) }}</span>
+                </div>
+                <span v-if="!file.readable" class="local-item-import-file-error">
+                  {{ t('itemLoadouts.localImport.invalidJson') }}
+                </span>
+                <span
+                  v-else-if="!file.blocks.some((block) => block.itemIds.length)"
+                  class="local-item-import-file-error"
+                >
+                  {{ t('itemLoadouts.localImport.noValidBlocks') }}
+                </span>
+              </button>
+            </div>
           </div>
 
           <NEmpty
@@ -199,10 +219,44 @@
       <div class="local-item-import-footer">
         <span>{{ t('itemLoadouts.localImport.copyNote') }}</span>
         <div>
-          <NButton size="small" @click="show = false">
+          <NPopconfirm
+            :positive-text="t('itemLoadouts.localImport.confirmDelete')"
+            :negative-text="t('itemLoadouts.cancel')"
+            @positive-click="deleteSelectedFiles"
+          >
+            <template #trigger>
+              <NButton
+                size="small"
+                secondary
+                type="error"
+                :disabled="!selectedFileNames.length"
+                :loading="deleting"
+              >
+                <template #icon>
+                  <NIcon><TrashIcon /></NIcon>
+                </template>
+                {{
+                  t('itemLoadouts.localImport.deleteSelected', {
+                    count: selectedFileNames.length
+                  })
+                }}
+              </NButton>
+            </template>
+            {{
+              t('itemLoadouts.localImport.deleteConfirm', {
+                count: selectedFileNames.length
+              })
+            }}
+          </NPopconfirm>
+          <NButton size="small" :disabled="deleting" @click="show = false">
             {{ t('itemLoadouts.cancel') }}
           </NButton>
-          <NButton size="small" type="primary" :disabled="!canImport" @click="handleImport">
+          <NButton
+            size="small"
+            type="primary"
+            :disabled="deleting || !canImport"
+            @click="handleImport"
+          >
             {{ t('itemLoadouts.localImport.importAndEdit') }}
           </NButton>
         </div>
@@ -222,10 +276,23 @@ import type { LocalItemSetFileSummary, LocalItemSetScanResult } from '@shared/sh
 import {
   FolderOpenOutline as FolderOpenIcon,
   RefreshOutline as RefreshIcon,
-  SearchOutline as SearchIcon
+  SearchOutline as SearchIcon,
+  TrashOutline as TrashIcon
 } from '@vicons/ionicons5'
 import { useTranslation } from 'i18next-vue'
-import { NAlert, NButton, NCheckbox, NEmpty, NIcon, NInput, NModal, NSpin, NTag } from 'naive-ui'
+import {
+  NAlert,
+  NButton,
+  NCheckbox,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui'
 import { computed, ref, watch } from 'vue'
 
 const emit = defineEmits<{
@@ -237,12 +304,15 @@ const { t } = useTranslation()
 const resources = useAkariResourceProvider()
 const leagueClient = useLeagueClientStore()
 const leagueClientApi = useInstance(LeagueClientRenderer)
+const message = useMessage()
 
 const scanResult = ref<LocalItemSetScanResult | null>(null)
 const loading = ref(false)
+const deleting = ref(false)
 const loadError = ref('')
 const search = ref('')
 const selectedFileName = ref<string | null>(null)
+const selectedFileNames = ref<string[]>([])
 const primaryBlockIndex = ref<number | null>(null)
 const situationalBlockIndexes = ref<number[]>([])
 
@@ -262,6 +332,20 @@ const filteredFiles = computed(() => {
 
 const selectedFile = computed(
   () => scanResult.value?.files.find((file) => file.fileName === selectedFileName.value) ?? null
+)
+
+const selectedFileNameSet = computed(() => new Set(selectedFileNames.value))
+
+const allFilteredFilesSelected = computed(
+  () =>
+    filteredFiles.value.length > 0 &&
+    filteredFiles.value.every((file) => selectedFileNameSet.value.has(file.fileName))
+)
+
+const someFilteredFilesSelected = computed(
+  () =>
+    !allFilteredFilesSelected.value &&
+    filteredFiles.value.some((file) => selectedFileNameSet.value.has(file.fileName))
 )
 
 const canImport = computed(() => {
@@ -299,6 +383,28 @@ const toggleSituationalBlock = (index: number, checked: boolean) => {
   situationalBlockIndexes.value = [...selected].toSorted((left, right) => left - right)
 }
 
+const toggleFileForDeletion = (fileName: string, checked: boolean) => {
+  const selected = new Set(selectedFileNames.value)
+  if (checked) {
+    selected.add(fileName)
+  } else {
+    selected.delete(fileName)
+  }
+  selectedFileNames.value = [...selected]
+}
+
+const toggleAllFilteredFiles = (checked: boolean) => {
+  const selected = new Set(selectedFileNames.value)
+  for (const file of filteredFiles.value) {
+    if (checked) {
+      selected.add(file.fileName)
+    } else {
+      selected.delete(file.fileName)
+    }
+  }
+  selectedFileNames.value = [...selected]
+}
+
 const selectFirstImportableFile = () => {
   const previous = scanResult.value?.files.find(
     (file) =>
@@ -327,7 +433,12 @@ const loadFiles = async () => {
 
   loading.value = true
   try {
-    scanResult.value = await leagueClientApi.listLocalItemSetFiles()
+    const result = await leagueClientApi.listLocalItemSetFiles()
+    scanResult.value = result
+    const availableFileNames = new Set(result.files.map((file) => file.fileName))
+    selectedFileNames.value = selectedFileNames.value.filter((fileName) =>
+      availableFileNames.has(fileName)
+    )
     selectFirstImportableFile()
   } catch (error) {
     scanResult.value = null
@@ -337,6 +448,38 @@ const loadFiles = async () => {
   } finally {
     loading.value = false
   }
+}
+
+const deleteSelectedFiles = async () => {
+  const fileNames = [...selectedFileNames.value]
+  if (!fileNames.length) {
+    return false
+  }
+
+  deleting.value = true
+  try {
+    const deletedFileNames = await leagueClientApi.deleteLocalItemSetFiles(fileNames)
+    const deleted = new Set(deletedFileNames)
+    selectedFileNames.value = selectedFileNames.value.filter((fileName) => !deleted.has(fileName))
+    message.success(
+      t('itemLoadouts.localImport.deleted', {
+        count: deletedFileNames.length
+      })
+    )
+  } catch (error) {
+    message.error(
+      t('itemLoadouts.localImport.deleteFailed', {
+        reason: (error as Error).message
+      })
+    )
+    await loadFiles()
+    return false
+  } finally {
+    deleting.value = false
+  }
+
+  await loadFiles()
+  return true
 }
 
 const championScope = (championIds: number[]) => {
@@ -404,6 +547,7 @@ watch(
   (visible) => {
     if (visible) {
       search.value = ''
+      selectedFileNames.value = []
       void loadFiles()
     }
   },
@@ -537,13 +681,26 @@ watch(
   flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 10px 11px 8px;
   font-size: 11px;
 }
 
-.local-item-import-section-heading span {
+.local-item-import-section-heading-copy {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.local-item-import-section-heading-copy span {
   color: rgb(15 23 42 / 45%);
   font-size: 9px;
+}
+
+.local-item-import-section-heading :deep(.n-checkbox__label) {
+  padding-left: 5px;
+  font-size: 10px;
 }
 
 .local-item-import-file-list,
@@ -560,13 +717,25 @@ watch(
   padding: 0 7px 8px;
 }
 
+.local-item-import-file-entry {
+  position: relative;
+  min-width: 0;
+}
+
+.local-item-import-file-entry > .n-checkbox {
+  position: absolute;
+  z-index: 1;
+  top: 9px;
+  left: 9px;
+}
+
 .local-item-import-file {
   display: grid;
   width: 100%;
   gap: 4px;
   border: 1px solid rgb(15 23 42 / 7%);
   border-radius: 10px;
-  padding: 8px;
+  padding: 8px 8px 8px 34px;
   background: white;
   color: inherit;
   text-align: left;
@@ -761,42 +930,43 @@ watch(
   gap: 8px;
 }
 
-:global(.dark) .local-item-import-title span,
-:global(.dark) .local-item-import-path,
-:global(.dark) .local-item-import-path code,
-:global(.dark) .local-item-import-loading,
-:global(.dark) .local-item-import-no-selection,
-:global(.dark) .local-item-import-file code,
-:global(.dark) .local-item-import-file-meta,
-:global(.dark) .local-item-import-selected-heading p,
-:global(.dark) .local-item-import-block-heading span,
-:global(.dark) .local-item-import-more,
-:global(.dark) .local-item-import-empty-block,
-:global(.dark) .local-item-import-footer > span {
+:global([data-theme='dark']) .local-item-import-title span,
+:global([data-theme='dark']) .local-item-import-path,
+:global([data-theme='dark']) .local-item-import-path code,
+:global([data-theme='dark']) .local-item-import-section-heading-copy span,
+:global([data-theme='dark']) .local-item-import-loading,
+:global([data-theme='dark']) .local-item-import-no-selection,
+:global([data-theme='dark']) .local-item-import-file code,
+:global([data-theme='dark']) .local-item-import-file-meta,
+:global([data-theme='dark']) .local-item-import-selected-heading p,
+:global([data-theme='dark']) .local-item-import-block-heading span,
+:global([data-theme='dark']) .local-item-import-more,
+:global([data-theme='dark']) .local-item-import-empty-block,
+:global([data-theme='dark']) .local-item-import-footer > span {
   color: rgb(255 255 255 / 48%);
 }
 
-:global(.dark) .local-item-import-files,
-:global(.dark) .local-item-import-blocks,
-:global(.dark) .local-item-import-no-selection,
-:global(.dark) .local-item-import-file,
-:global(.dark) .local-item-import-block {
+:global([data-theme='dark']) .local-item-import-files,
+:global([data-theme='dark']) .local-item-import-blocks,
+:global([data-theme='dark']) .local-item-import-no-selection,
+:global([data-theme='dark']) .local-item-import-file,
+:global([data-theme='dark']) .local-item-import-block {
   border-color: rgb(255 255 255 / 9%);
   background: rgb(39 39 42 / 82%);
 }
 
-:global(.dark) .local-item-import-file:hover,
-:global(.dark) .local-item-import-file.active {
+:global([data-theme='dark']) .local-item-import-file:hover,
+:global([data-theme='dark']) .local-item-import-file.active {
   border-color: rgb(56 189 248 / 38%);
   background: rgb(12 74 110 / 26%);
 }
 
-:global(.dark) .local-item-import-block.core {
+:global([data-theme='dark']) .local-item-import-block.core {
   border-color: rgb(74 222 128 / 38%);
   background: rgb(20 83 45 / 25%);
 }
 
-:global(.dark) .local-item-import-more {
+:global([data-theme='dark']) .local-item-import-more {
   background: rgb(255 255 255 / 7%);
 }
 

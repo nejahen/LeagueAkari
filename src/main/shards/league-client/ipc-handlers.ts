@@ -37,6 +37,10 @@ export class LeagueClientIpcHandlers {
       return leagueClient.listLocalItemSetFiles()
     })
 
+    ipc.onCall(namespace, 'deleteLocalItemSetFiles', async (_, fileNames: string[]) => {
+      return leagueClient.deleteLocalItemSetFiles(fileNames)
+    })
+
     ipc.onCall(
       namespace,
       'deleteItemSetFiles',

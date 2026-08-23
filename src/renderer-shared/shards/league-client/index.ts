@@ -123,6 +123,12 @@ export class LeagueClientRenderer {
     ) as Promise<LocalItemSetScanResult>
   }
 
+  deleteLocalItemSetFiles(fileNames: string[]) {
+    return this._ipc.call(MAIN_SHARD_NAMESPACE, 'deleteLocalItemSetFiles', fileNames) as Promise<
+      string[]
+    >
+  }
+
   deleteItemSetFiles(championId: number | null, fileNames: string[]) {
     return this._ipc.call(
       MAIN_SHARD_NAMESPACE,

@@ -139,6 +139,8 @@ itemLoadouts:
     scanning: 正在扫描本地装备文件
     files: 本地文件
     fileCount: 共 {{count}} 个
+    selectAll: 全选
+    selectForDelete: '选择“{{name}}”用于删除'
     sourceGenerated: 本软件生成
     sourceLocal: 游戏本地文件
     blockCount: '{{count}} 个区块'
@@ -153,8 +155,15 @@ itemLoadouts:
     addAsSituational: 加入备选
     emptyBlock: 此区块没有有效装备
     selectFile: 选择左侧文件以查看装备区块
-    copyNote: 导入只复制内容，原文件保持不变
+    copyNote: 导入操作只复制内容，勾选文件后可将源文件移入回收站
     importAndEdit: 导入并编辑
+    deleteSelected: 删除所选（{{count}}）
+    confirmDelete: 移入回收站
+    deleteConfirm_one: 将把所选 {{count}} 个本地装备 JSON 文件移入系统回收站。已保存的 Akari 方案会继续保留，本软件生成的文件以后同步时可能再次出现。继续吗？
+    deleteConfirm_other: 将把所选 {{count}} 个本地装备 JSON 文件移入系统回收站。已保存的 Akari 方案会继续保留，本软件生成的文件以后同步时可能再次出现。继续吗？
+    deleted_one: 已将 {{count}} 个本地装备文件移入回收站
+    deleted_other: 已将 {{count}} 个本地装备文件移入回收站
+    deleteFailed: 删除本地装备文件失败：{{reason}}
     connectClient: 请先连接英雄联盟客户端，以定位本地装备目录
     scanFailed: 扫描失败：{{reason}}
     allChampions: 所有英雄

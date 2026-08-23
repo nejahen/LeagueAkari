@@ -728,6 +728,33 @@ export class LeagueClientMain implements IAkariShardInitDispose {
     }
   }
 
+  async deleteLocalItemSetFiles(fileNames: string[]) {
+    if (!Array.isArray(fileNames) || fileNames.some((fileName) => typeof fileName !== 'string')) {
+      throw new Error('Invalid local item set file names')
+    }
+
+    try {
+      const targetPath = await this._getItemSetTargetPath()
+      const requested = new Set(fileNames)
+      const allowed = this._listLocalItemSetFilesAtPath(targetPath).filter((summary) =>
+        requested.has(summary.fileName)
+      )
+      const deleted: string[] = []
+
+      for (const summary of allowed) {
+        const filePath = path.join(targetPath, summary.fileName)
+        await shell.trashItem(filePath)
+        deleted.push(summary.fileName)
+        this._logger.info(`Moved local item set file to Recycle Bin: ${filePath}`)
+      }
+
+      return deleted
+    } catch (error) {
+      this._logger.error(`Failed to delete importable local item set files`, error)
+      throw error
+    }
+  }
+
   async writeItemSetsToDisk(itemSets: any[] | null, clearPrevious = true) {
     try {
       const targetPath = await this._getItemSetTargetPath()
