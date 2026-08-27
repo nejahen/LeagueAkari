@@ -298,6 +298,9 @@ settings:
       showSkinSelector:
         label: 皮肤设置器
         description: 在小窗口展示一个设置皮肤的快捷入口
+      autoFitContentHeight:
+        label: 自动贴合内容高度
+        description: 选人阶段自动收缩多余高度，取消底部空白。关闭后保留手动调整的窗口高度
       resetWindowPosition:
         label: 重置小窗口位置
         description: 重新设置小窗口的位置，还原到默认主屏幕正中心

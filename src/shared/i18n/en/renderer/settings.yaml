@@ -300,6 +300,9 @@ settings:
       showSkinSelector:
         label: Skin Selector
         description: Display a quick access skin selection tool in the auxiliary window.
+      autoFitContentHeight:
+        label: Fit Content Height Automatically
+        description: Shrink excess height during champion select to remove bottom blank space. Turn this off to keep a manually adjusted window height.
       resetWindowPosition:
         label: Reset Window Position
         description: Reset the position of the auxiliary window to its default location in the center of the main screen.

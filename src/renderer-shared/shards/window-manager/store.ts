@@ -56,7 +56,8 @@ export const useAuxWindowStore = defineStore('shard:window-manager-renderer/aux-
     autoShow: true,
     opacity: 0.9,
     pinned: true,
-    showSkinSelector: false
+    showSkinSelector: false,
+    autoFitContentHeight: true
   })
 
   const basicWindowState = useBasicWindowStates()

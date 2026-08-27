@@ -72,6 +72,18 @@
           />
         </SettingsRow>
         <SettingsRow
+          setting-id="multi-window.aux.auto-fit-content-height"
+          :label="t('settings.multiWindow.auxWindow.autoFitContentHeight.label')"
+          :label-description="t('settings.multiWindow.auxWindow.autoFitContentHeight.description')"
+          :label-width="400"
+        >
+          <NSwitch
+            size="small"
+            :value="aws.settings.autoFitContentHeight"
+            @update:value="(val) => wm.auxWindow.setAutoFitContentHeight(val)"
+          />
+        </SettingsRow>
+        <SettingsRow
           setting-id="multi-window.aux.reset-position"
           :label="t('settings.multiWindow.auxWindow.resetWindowPosition.label')"
           :label-description="t('settings.multiWindow.auxWindow.resetWindowPosition.description')"

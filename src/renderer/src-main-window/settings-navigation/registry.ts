@@ -413,6 +413,13 @@ const targetDefinitions = [
     descriptionKey: 'settings.multiWindow.auxWindow.showSkinSelector.description'
   },
   {
+    id: 'multi-window.aux.auto-fit-content-height',
+    route: { tab: 'multi-window' },
+    parentId: 'multi-window.aux',
+    labelKey: 'settings.multiWindow.auxWindow.autoFitContentHeight.label',
+    descriptionKey: 'settings.multiWindow.auxWindow.autoFitContentHeight.description'
+  },
+  {
     id: 'multi-window.aux.reset-position',
     route: { tab: 'multi-window' },
     parentId: 'multi-window.aux',

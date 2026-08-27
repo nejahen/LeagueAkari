@@ -1,7 +1,7 @@
 <template>
   <NCard size="small" v-if="myActions && myActions.length">
     <NScrollbar class="max-h-60!" ref="scrollbar">
-      <NTimeline>
+      <NTimeline horizontal class="champ-select-actions-timeline">
         <NTimelineItem v-for="a of myActions" :type="getTimelineTypeByAction(a)">
           <template #header>
             <span
@@ -115,3 +115,19 @@ const myActions = computed(() => {
     .map((arr) => arr[0])
 })
 </script>
+
+<style scoped>
+.champ-select-actions-timeline :deep(.n-timeline-item) {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-right: 8px;
+}
+
+.champ-select-actions-timeline :deep(.n-timeline-item:last-child) {
+  padding-right: 0;
+}
+
+.champ-select-actions-timeline :deep(.n-timeline-item-content) {
+  min-width: 0;
+}
+</style>

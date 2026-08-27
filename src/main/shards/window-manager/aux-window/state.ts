@@ -7,6 +7,7 @@ export class AuxWindowSettings {
   opacity: number = 1
   pinned: boolean = true
   showSkinSelector: boolean = false
+  autoFitContentHeight: boolean = true
 
   setOpacity(opacity: number) {
     this.opacity = opacity
@@ -18,6 +19,10 @@ export class AuxWindowSettings {
 
   setShowSkinSelector(show: boolean) {
     this.showSkinSelector = show
+  }
+
+  setAutoFitContentHeight(enabled: boolean) {
+    this.autoFitContentHeight = enabled
   }
 
   setAutoShow(autoShow: boolean) {

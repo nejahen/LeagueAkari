@@ -17,8 +17,8 @@
     </div>
 
     <NSpin :show="isSettingSkin" size="small">
-      <NScrollbar class="max-h-48!">
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5 pr-1">
+      <NScrollbar class="max-h-[10.25rem]!">
+        <div class="grid w-full grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1 pr-1">
           <NTooltip
             v-for="skin in skinOptions"
             :key="skin.value"
@@ -46,7 +46,7 @@
                   />
                 </div>
                 <div
-                  class="line-clamp-2 h-8 overflow-hidden px-1 py-1 text-center text-[10px] leading-3 text-black/70 dark:text-white/70"
+                  class="mx-auto line-clamp-2 h-7 max-w-[4em] overflow-hidden px-0.5 py-0.5 text-center text-[10px] leading-3 break-all text-black/70 dark:text-white/70"
                   :title="skin.label"
                 >
                   {{ skin.label }}
